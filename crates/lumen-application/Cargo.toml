@@ -10,3 +10,7 @@ lumen-domain = { path = "../lumen-domain" }
 serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.3"

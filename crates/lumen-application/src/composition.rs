@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use lumen_domain::composition::{
     generate, ActiveComposition, AllAttributes, Composition, CompositionSpec, CompositionStep, Fader,
-    FixtureAttributes, GeneratorSettings, ModeAttributes, Pattern, PlayMode, PlayableFader, PlayableKey,
+    GeneratorSettings, ModeAttributes, Pattern, PlayMode, PlayableFader, PlayableKey,
     SequenceMode, Target,
 };
 use lumen_domain::look::{Look, LookId, LookSpec, NamedLook};
