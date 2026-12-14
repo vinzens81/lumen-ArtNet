@@ -1,0 +1,24 @@
+[package]
+name = "lumen-adapter-web"
+description = "Lumen HTTP API, live WebSocket and web UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+axum = { version = "0.8", features = ["ws", "macros"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+serde.workspace = true
+serde_json.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+getrandom = "0.3"
+if-addrs = "0.14"
+futures-util = "0.3"
+log.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
