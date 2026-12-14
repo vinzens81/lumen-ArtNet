@@ -9,7 +9,12 @@ below covers the commits of that day. Shown in Lumen under Settings → What's n
 - Lumen is rewritten in Rust: one native program instead of a Java runtime. The web interface, the REST API and the
   live connection stay the same, so tablets and phones work as before.
 - The Mac app has its own window with the whole interface – no browser needed – and is about 9 MB instead of 96 MB.
-  Closing the window keeps Lumen running, quitting asks first.
+  Closing the window quits Lumen, after asking – the light output stops.
+- The Mac app starts with a small window that asks how Lumen should run: **Open Lumen** (the whole interface in its
+  window) or **Network only** (no interface on the Mac; network access is on, and the window shows the addresses to
+  open on tablets and phones, with "Open window here" for later). "Remember my choice" skips the question from then
+  on; Lumen → Ask at Next Start brings it back. Lumen → Switch to Network Only… goes over from the window while
+  Lumen runs: it asks, then restarts in the network (the stage goes dark until the show is resumed).
 - Projects of the Java version move over with export and import (`.lumen.json`); the Rust version keeps its own
   database (`lumen.sqlite`) and leaves the old one and its backups untouched.
 

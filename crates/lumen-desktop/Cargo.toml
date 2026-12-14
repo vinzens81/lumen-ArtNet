@@ -17,6 +17,7 @@ lumen-app = { path = "../lumen-app" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tokio = { version = "1", features = ["full"] }
+serde.workspace = true
 sha2 = "0.10"
 env_logger = "0.11"
 log.workspace = true

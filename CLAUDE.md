@@ -38,7 +38,12 @@ dann `--name=value`-Argumente mit denselben Namen wie früher in `application.ym
 
 Die Desktop-App (`crates/lumen-desktop`, Tauri 2) startet den Server im selben Prozess und zeigt die Web-UI von
 `http://127.0.0.1:<port>/` in einem nativen Fenster; Daten unter `~/Library/Application Support/Lumen`
-(`lumen.sqlite`), Log unter `~/Library/Logs/Lumen`. Fenster schließen lässt Lumen weiterlaufen, Beenden fragt nach.
+(`lumen.sqlite`), Log unter `~/Library/Logs/Lumen`. Fenster schließen beendet Lumen wie ⌘Q, beides fragt vorher nach.
+Beim Start fragt ein kleines Startfenster (`crates/lumen-desktop/ui/index.html`, spricht per Tauri-Commands mit der
+App): „Open Lumen“ (ganze Oberfläche im Fenster) oder „Network only“ (keine Oberfläche, Netzwerkzugriff für diesen
+Lauf erzwungen, Fenster zeigt die Adressen). „Remember my choice“ speichert `start-mode` im Datenordner, Menü
+Lumen → Ask at Next Start löscht ihn. Der Server startet erst nach der Wahl. Lumen → Switch to Network Only… startet
+den Server im selben Prozess neu mit Netzwerkzugriff (`restart_server`, Test `crates/lumen-app/tests/restart.rs`).
 
 Frontend (`lumen-frontend`, Svelte 5 + Vite + TypeScript): `npm run build` (inkl. `svelte-check`) landet in
 `lumen-frontend/dist` und wird vom Server ausgeliefert. Für schnelles UI-Arbeiten mit Hot Reload (Backend muss auf :8080 laufen, `/api` und `/ws`

@@ -35,6 +35,8 @@ use lumen_domain::time::{Clock, SystemClock};
 use lumen_domain::IssueSeverity;
 
 pub use config::Settings;
+/// Addresses other devices in the network can use to reach a server on the given port.
+pub use lumen_adapter_web::system::network_urls;
 
 /// A wired Lumen: the services and what has to be stopped at the end.
 pub struct Lumen {

@@ -69,7 +69,7 @@ fn access_response(state: &AppState, session: &SessionId) -> AccessResponse {
 }
 
 /// Addresses other devices can use to reach this server.
-fn network_urls(port: u16) -> Vec<String> {
+pub fn network_urls(port: u16) -> Vec<String> {
     let mut urls: Vec<String> = if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()

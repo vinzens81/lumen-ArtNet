@@ -3,33 +3,179 @@
   <head>
     <meta charset="utf-8" />
     <title>Lumen</title>
+    <!-- The start window of the desktop app: how Lumen should run, then its state. Asks the app via Tauri
+         commands (status, start, open_window, open_browser, quit_lumen); the full interface comes from the server. -->
     <style>
+      :root {
+        --bg: #0b0d12; --panel: #141822; --raised: rgba(255, 255, 255, 0.045); --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16); --text: #e8ecf4; --dim: #8a93a6; --faint: #5b6375;
+        --accent: #3cf0ff; --accent-ink: #04161a; --accent-soft: rgba(60, 240, 255, 0.14);
+        --party: #ff3cc8; --party-soft: rgba(255, 60, 200, 0.12); --warning: #ffb547; --danger: #ff4d6d; --ok: #4dffa6;
+      }
+      * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; }
       body {
-        display: flex; align-items: center; justify-content: center;
-        background: #0b0d12; color: #e6e8ee; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;
+        background: radial-gradient(ellipse at 20% 0%, rgba(60, 240, 255, 0.07), transparent 60%),
+          radial-gradient(ellipse at 100% 100%, rgba(255, 60, 200, 0.05), transparent 55%), var(--bg);
+        color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       }
-      main { max-width: 34rem; padding: 2rem; }
-      h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
-      #status { font-weight: 600; color: #f5b94a; }
-      #status.error { color: #ff5a6e; }
-      #detail { margin-top: .75rem; color: #9aa3b2; white-space: pre-wrap; font-size: 13px; }
+      main { width: 100%; max-width: 36rem; padding: 2rem; }
+      .brand { display: flex; align-items: center; gap: .6rem; letter-spacing: .35em; font-weight: 700; font-size: 13px; }
+      .brand::before {
+        content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+        box-shadow: 0 0 12px rgba(60, 240, 255, 0.45);
+      }
+      h1 { font-size: 1.35rem; font-weight: 650; margin: 1.4rem 0 1rem; }
+      [hidden] { display: none !important; }
+      .choices { display: grid; gap: .75rem; }
+      .choice {
+        display: grid; grid-template-columns: 2.4rem 1fr; gap: .2rem .9rem; align-items: center; width: 100%;
+        padding: 1rem 1.1rem; text-align: left; color: inherit; font: inherit; cursor: pointer;
+        background: var(--raised); border: 1px solid var(--border); border-radius: 14px;
+        transition: border-color .15s, background .15s;
+      }
+      .choice:hover, .choice:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+      .choice.network:hover, .choice.network:focus-visible { border-color: var(--party); background: var(--party-soft); }
+      .choice .icon { grid-row: span 2; font-size: 1.6rem; text-align: center; }
+      .choice strong { font-size: 15px; }
+      .choice span { color: var(--dim); font-size: 13px; }
+      label.remember { display: flex; gap: .5rem; align-items: center; margin-top: 1rem; color: var(--dim); cursor: pointer; }
+      .hint { color: var(--faint); font-size: 12px; margin: .35rem 0 0 1.6rem; }
+      .status { font-weight: 600; color: var(--warning); margin-top: 1.4rem; }
+      .status.ok { color: var(--ok); }
+      .status.error { color: var(--danger); }
+      .detail { margin-top: .6rem; color: var(--dim); white-space: pre-wrap; font-size: 13px; user-select: text; -webkit-user-select: text; }
+      .urls { margin: 1rem 0 .4rem; padding: 0; list-style: none; display: grid; gap: .4rem; }
+      .urls li {
+        font: 600 17px ui-monospace, "SF Mono", Menlo, monospace; padding: .55rem .8rem; border-radius: 9px;
+        background: var(--panel); border: 1px solid var(--border); user-select: text; -webkit-user-select: text;
+      }
+      .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.3rem; }
+      .actions button {
+        font: inherit; font-weight: 600; padding: .5rem .95rem; border-radius: 9px; cursor: pointer;
+        color: var(--text); background: var(--raised); border: 1px solid var(--border-strong);
+      }
+      .actions button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .actions button.quit { margin-left: auto; color: var(--danger); }
+      .actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Lumen</h1>
-      <div id="status">● Starting…</div>
-      <div id="detail"></div>
+      <div class="brand">LUMEN</div>
+
+      <section id="choose" hidden>
+        <h1>How should Lumen run?</h1>
+        <div class="choices">
+          <button type="button" class="choice" data-mode="window" autofocus>
+            <span class="icon">🖥</span>
+            <strong>Open Lumen</strong>
+            <span>The whole interface in a window on this computer. Tablets and phones can join too when network
+              access is on in Settings.</span>
+          </button>
+          <button type="button" class="choice network" data-mode="network">
+            <span class="icon">📡</span>
+            <strong>Network only</strong>
+            <span>No interface here: Lumen runs in the background and is operated from tablets, phones or other
+              computers in the network.</span>
+          </button>
+        </div>
+        <label class="remember"><input type="checkbox" id="remember" /> Remember my choice</label>
+        <p class="hint">Lumen → Ask at Next Start brings this window back.</p>
+      </section>
+
+      <section id="state" hidden>
+        <div id="status" class="status">● Starting…</div>
+        <ul id="urls" class="urls" hidden></ul>
+        <div id="detail" class="detail"></div>
+        <div id="actions" class="actions" hidden>
+          <button type="button" id="open-window" class="primary">Open window here</button>
+          <button type="button" id="open-browser">Open in browser</button>
+          <button type="button" id="quit" class="quit">Quit Lumen</button>
+        </div>
+      </section>
     </main>
     <script>
-      // called by the desktop app when the server could not start
-      window.lumenFailed = (message, log) => {
-        const status = document.getElementById('status');
-        status.textContent = '● Lumen could not start';
-        status.className = 'error';
-        document.getElementById('detail').textContent = message + '\n\nDetails in ' + log;
-      };
+      const invoke = window.__TAURI__.core.invoke;
+      const $ = (id) => document.getElementById(id);
+      let timer = null;
+
+      function poll(delay) {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, delay);
+      }
+
+      function show(section) {
+        $('choose').hidden = section !== 'choose';
+        $('state').hidden = section !== 'state';
+      }
+
+      function render(status) {
+        if (status.phase === 'choose') {
+          show('choose');
+          return;
+        }
+        show('state');
+        const line = $('status');
+        const detail = $('detail');
+        const urls = $('urls');
+        $('actions').hidden = true;
+        urls.hidden = true;
+        detail.textContent = '';
+        if (status.phase === 'failed') {
+          line.textContent = '● Lumen could not start';
+          line.className = 'status error';
+          detail.textContent = status.error + '\n\nDetails in ' + status.log;
+          return;
+        }
+        if (status.phase === 'starting' || status.mode === 'window') {
+          line.textContent = '● Starting…';
+          line.className = 'status';
+          poll(300);
+          return;
+        }
+        // running in the network only
+        line.textContent = '● Lumen is running in the network';
+        line.className = 'status ok';
+        urls.replaceChildren(
+          ...status.urls.map((url) => Object.assign(document.createElement('li'), { textContent: url + '/' })),
+        );
+        urls.hidden = status.urls.length === 0;
+        detail.textContent = status.urls.length
+          ? 'Open one of these addresses on a tablet or phone in the same network – add #/remote for the remote.' +
+            '\nClosing this window quits Lumen; minimize it to keep it out of the way.'
+          : 'This computer is not in a network yet. Connect it – the addresses appear here.' +
+            '\nOn this computer Lumen is at ' + status.url;
+        $('actions').hidden = false;
+        poll(urls.hidden ? 1000 : 5000); // the network can change (Wi-Fi, cable)
+      }
+
+      async function refresh() {
+        try {
+          render(await invoke('status'));
+        } catch (e) {
+          console.error(e);
+          poll(1000);
+        }
+      }
+
+      for (const button of document.querySelectorAll('.choice')) {
+        button.addEventListener('click', async () => {
+          show('state');
+          try {
+            await invoke('start', { mode: button.dataset.mode, remember: $('remember').checked });
+          } catch (e) {
+            console.error(e);
+          }
+          refresh();
+        });
+      }
+      $('open-window').addEventListener('click', () => invoke('open_window'));
+      $('open-browser').addEventListener('click', () => invoke('open_browser'));
+      $('quit').addEventListener('click', () => invoke('quit_lumen'));
+
+      refresh();
     </script>
   </body>
 </html>

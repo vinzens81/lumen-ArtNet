@@ -2106,6 +2106,7 @@ dependencies = [
  "env_logger",
  "log",
  "lumen-app",
+ "serde",
  "sha2 0.10.9",
  "tauri",
  "tauri-build",

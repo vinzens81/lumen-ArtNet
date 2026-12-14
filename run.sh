@@ -37,7 +37,16 @@ binary=target/release/lumen
 if $desktop; then
 	binary=target/release/lumen-desktop
 fi
-if $build || [ ! -x "$binary" ] || [ ! -f lumen-frontend/dist/index.html ]; then
+# builds when asked, when something is missing, or when the code changed since the last build
+outdated() {
+	[ ! -x "$binary" ] || [ ! -f lumen-frontend/dist/index.html ] && return 0
+	[ -n "$(find crates Cargo.toml Cargo.lock -newer "$binary" -type f \
+		-not -path '*/gen/*' -not -name '.DS_Store' -print -quit 2>/dev/null)" ] && return 0
+	[ -n "$(find lumen-frontend/src lumen-frontend/index.html lumen-frontend/package.json \
+		-newer lumen-frontend/dist/index.html -type f -print -quit 2>/dev/null)" ]
+}
+if $build || outdated; then
+	echo "▶ Building (the code is newer than the last build) …"
 	./build.sh --fast
 fi
 

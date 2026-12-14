@@ -521,8 +521,11 @@ interface stays for tablets and phones.
 - REST API and live WebSocket as before (same paths, DTOs and messages), so the Svelte frontend runs unchanged; it
   builds into `lumen-frontend/dist`
 - **Desktop app with Tauri 2:** the server runs in-process, its UI in a native window loaded from
-  `http://127.0.0.1:<port>/` (cookies, live socket and PIN lock as in the browser); closing the window keeps Lumen
-  running, quitting asks; shipped fixture profiles are installed and updated like before (changed ones are kept,
+  `http://127.0.0.1:<port>/` (cookies, live socket and PIN lock as in the browser); closing the window quits Lumen
+  like quitting, both ask first; a start window asks first whether Lumen runs with its window or in the network only
+  (network access forced on for that run, the window lists the addresses; the choice can be remembered in
+  `start-mode` in the data folder; Lumen → Switch to Network Only… restarts the server in-process with network
+  access); shipped fixture profiles are installed and updated like before (changed ones are kept,
   the new version lies next to them as `*.shipped`). `package-mac.sh` builds the DMG without a Java runtime (about
   9 MB instead of 96 MB) and declares the local network use (`NSLocalNetworkUsageDescription`)
 - Settings with the same names as in `application.yml`, from `config/lumen.yml` and `--name=value`

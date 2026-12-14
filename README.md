@@ -58,6 +58,12 @@ and fade-in running in parallel.
 ./package-mac.sh      # Mac app as dist/Lumen-<version>.dmg
 ```
 
+The desktop app first asks how Lumen should run: **Open Lumen** shows the whole interface in its window, **Network
+only** keeps the Mac free of it – Lumen runs in the background with network access on and is operated from tablets,
+phones or other computers; the start window lists their addresses. "Remember my choice" skips the question, Lumen →
+Ask at Next Start brings it back. While Lumen runs with its window, Lumen → Switch to Network Only… restarts it in the
+network (after asking: the stage goes dark until the show is resumed).
+
 ## Tech stack
 
 Lumen was first written in Java/Spring Boot and rewritten in Rust (see [ROADMAP.md](docs/ROADMAP.md), iteration R).

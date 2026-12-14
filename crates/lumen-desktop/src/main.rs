@@ -1,12 +1,16 @@
 //! Lumen as a desktop app: the server runs in this process, its web UI in a native window. Other devices (tablets,
 //! phones) still connect over HTTP when network access is enabled.
 //!
-//! Closing the window keeps Lumen running – the light must not go out because a window was closed; the Dock icon
-//! brings the window back. Quitting asks first, because the light output stops.
+//! The start window asks how Lumen should run: with the whole interface in this window, or only in the network – no
+//! interface here, network access on, the window just shows the addresses for tablets and phones. The answer can be
+//! remembered (see [`start_mode`]).
+//!
+//! Closing the window quits Lumen like Lumen → Quit: both ask first, because the light output stops.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod setup;
+mod start_mode;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -15,24 +19,37 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use lumen_app::{Lumen, Settings};
+use serde::Serialize;
 use setup::DesktopSetup;
+use start_mode::StartMode;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, LogicalSize, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::oneshot;
 
 const WINDOW: &str = "main";
 
-/// The server running in the background.
+/// The server running in the background – started once the start window knows how Lumen should run.
 struct Server {
     setup: DesktopSetup,
+    mode: Mutex<Option<StartMode>>,
     url: Mutex<Option<String>>,
+    error: Mutex<Option<String>>,
     shutdown: Mutex<Option<oneshot::Sender<()>>>,
+    stopped: Mutex<Option<oneshot::Receiver<()>>>,
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
     quit_confirmed: AtomicBool,
 }
 
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 impl Server {
+    fn started(&self) -> bool {
+        lock(&self.mode).is_some()
+    }
+
     /// Stops the server and waits (at most a few seconds) until output and discovery are closed.
     fn stop(&self) {
         if let Some(shutdown) = self.shutdown.lock().unwrap_or_else(|e| e.into_inner()).take() {
@@ -54,11 +71,13 @@ fn main() {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "quit" => ask_to_quit(app),
             "open-browser" => {
-                if let Some(url) = app.state::<Server>().url.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+                if let Some(url) = lock(&app.state::<Server>().url).clone() {
                     open(&url);
                 }
             }
             "open-data" => open(&app.state::<Server>().setup.data_dir.display().to_string()),
+            "ask-at-start" => ask_at_next_start(app),
+            "network-only" => switch_to_network(app),
             "show-log" => open(&app.state::<Server>().setup.log_file().display().to_string()),
             "reload" => {
                 if let Some(window) = app.get_webview_window(WINDOW) {
@@ -67,38 +86,52 @@ fn main() {
             }
             _ => {}
         })
+        .invoke_handler(tauri::generate_handler![status, start, open_window, open_browser, quit_lumen])
         .setup(|app| {
             let setup = desktop_setup(app.handle());
             start_logging(&setup);
+            let remembered = start_mode::remembered(&setup.data_dir);
+            let (width, height) = match remembered {
+                Some(StartMode::Window) => FULL,
+                _ => START,
+            };
             let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App("index.html".into()))
                 .title("Lumen")
-                .inner_size(1440.0, 900.0)
-                .min_inner_size(960.0, 640.0)
+                .inner_size(width, height)
+                .min_inner_size(START.0, START.1)
+                .center()
                 .build()?;
             let (shutdown, stopped) = oneshot::channel();
             app.manage(Server {
-                setup: setup.clone(),
+                setup,
+                mode: Mutex::new(None),
                 url: Mutex::new(None),
+                error: Mutex::new(None),
                 shutdown: Mutex::new(Some(shutdown)),
+                stopped: Mutex::new(Some(stopped)),
                 thread: Mutex::new(None),
                 quit_confirmed: AtomicBool::new(false),
             });
-            let handle = app.handle().clone();
-            let thread = std::thread::Builder::new()
-                .name("lumen-server".into())
-                .spawn(move || run_server(handle, setup, stopped))?;
-            *app.state::<Server>().thread.lock().unwrap_or_else(|e| e.into_inner()) = Some(thread);
+            if let Some(mode) = remembered {
+                log::info!("Starting {} as remembered", describe(mode));
+                start_server(app.handle(), mode).map_err(std::io::Error::other)?;
+            }
             window.set_focus()?;
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("the desktop app could not be built")
         .run(|app, event| match event {
+            // before the choice, closing the start window quits: nothing runs yet
+            RunEvent::WindowEvent { label, event: WindowEvent::CloseRequested { .. }, .. }
+                if label == WINDOW && !app.state::<Server>().started() =>
+            {
+                quit(app)
+            }
             RunEvent::WindowEvent { label, event: WindowEvent::CloseRequested { api, .. }, .. } if label == WINDOW => {
+                // closing the window quits Lumen – after asking, because the light output stops
                 api.prevent_close();
-                if let Some(window) = app.get_webview_window(WINDOW) {
-                    let _ = window.hide();
-                }
+                ask_to_quit(app);
             }
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => show_window(app),
@@ -120,6 +153,9 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         &[
             &PredefinedMenuItem::about(app, Some("About Lumen"), None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, "network-only", "Switch to Network Only…", true, None::<&str>)?,
+            &MenuItem::with_id(app, "ask-at-start", "Ask at Next Start", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::hide(app, None)?,
             &PredefinedMenuItem::hide_others(app, None)?,
@@ -173,8 +209,215 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+/// Size of the start window, and of the window with the whole interface.
+const START: (f64, f64) = (640.0, 520.0);
+const FULL: (f64, f64) = (1440.0, 900.0);
+
+fn describe(mode: StartMode) -> &'static str {
+    match mode {
+        StartMode::Window => "Lumen with its window",
+        StartMode::Network => "Lumen in the network only",
+    }
+}
+
+/// Starts the server once; a second call (a double click in the start window) changes nothing.
+fn start_server(app: &AppHandle, mode: StartMode) -> Result<(), String> {
+    let server = app.state::<Server>();
+    {
+        let mut current = lock(&server.mode);
+        if current.is_some() {
+            return Ok(());
+        }
+        *current = Some(mode);
+    }
+    spawn_server(app, mode)
+}
+
+/// Runs the server in a thread of its own, with the shutdown signal prepared for it.
+fn spawn_server(app: &AppHandle, mode: StartMode) -> Result<(), String> {
+    let server = app.state::<Server>();
+    let stopped = lock(&server.stopped).take().ok_or("Lumen was already started")?;
+    let handle = app.clone();
+    let setup = server.setup.clone();
+    let thread = std::thread::Builder::new()
+        .name("lumen-server".into())
+        .spawn(move || run_server(handle, setup, mode, stopped))
+        .map_err(|e| e.to_string())?;
+    *lock(&server.thread) = Some(thread);
+    Ok(())
+}
+
+/// Makes the window large and loads the interface from the running server.
+fn show_interface(app: &AppHandle) {
+    let Some(url) = lock(&app.state::<Server>().url).clone() else { return };
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        let _ = window.set_size(LogicalSize::new(FULL.0, FULL.1));
+        let _ = window.set_min_size(Some(LogicalSize::new(960.0, 640.0)));
+        let _ = window.center();
+        if let Ok(parsed) = url.parse() {
+            let _ = window.navigate(parsed);
+        }
+    }
+    show_window(app);
+}
+
+/// The start window's page, shipped with the app (`ui/index.html`).
+fn start_page() -> &'static str {
+    if cfg!(target_os = "windows") { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" }
+}
+
+/// Makes the window small again and shows the start page – in network mode the addresses for the other devices.
+fn show_start_page(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        let _ = window.set_min_size(Some(LogicalSize::new(START.0, START.1)));
+        let _ = window.set_size(LogicalSize::new(START.0, START.1));
+        let _ = window.center();
+        if let Ok(page) = start_page().parse() {
+            let _ = window.navigate(page);
+        }
+    }
+    show_window(app);
+}
+
+/// Lumen → Switch to Network Only: the server listens only on this computer in window mode, so it starts again with
+/// network access – after asking, because the light on stage goes dark until the show is resumed.
+fn switch_to_network(app: &AppHandle) {
+    let server = app.state::<Server>();
+    let mode = *lock(&server.mode);
+    if mode == Some(StartMode::Network) {
+        return show_start_page(app);
+    }
+    if mode.is_none() {
+        return; // the start window still asks
+    }
+    show_window(app);
+    let handle = app.clone();
+    app.dialog()
+        .message(
+            "Lumen restarts so that tablets, phones and other computers can connect. The stage goes dark for a \
+             moment: scene, keys and programmer start fresh – the show offers to resume at the last scene.",
+        )
+        .title("Switch to network only?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Restart in the Network".into(), "Cancel".into()))
+        .show(move |restart| {
+            if restart {
+                restart_server(&handle, StartMode::Network);
+            }
+        });
+}
+
+/// Stops the running server and starts it again in the given mode; the start page shows the progress.
+fn restart_server(app: &AppHandle, mode: StartMode) {
+    log::info!("Restarting as {}", describe(mode));
+    {
+        let server = app.state::<Server>();
+        *lock(&server.url) = None;
+        *lock(&server.error) = None;
+    }
+    show_start_page(app);
+    let handle = app.clone();
+    // stopping waits for the server thread (up to a few seconds): not on the main thread
+    let spawned = std::thread::Builder::new().name("lumen-restart".into()).spawn(move || {
+        let server = handle.state::<Server>();
+        server.stop();
+        let (shutdown, stopped) = oneshot::channel();
+        *lock(&server.shutdown) = Some(shutdown);
+        *lock(&server.stopped) = Some(stopped);
+        // set directly, never empty in between: the start page would ask again
+        *lock(&server.mode) = Some(mode);
+        if let Err(e) = spawn_server(&handle, mode) {
+            *lock(&server.error) = Some(e);
+        }
+    });
+    if let Err(e) = spawned {
+        *lock(&app.state::<Server>().error) = Some(format!("Cannot restart Lumen: {e}"));
+    }
+}
+
+fn ask_at_next_start(app: &AppHandle) {
+    let data_dir = app.state::<Server>().setup.data_dir.clone();
+    let (title, message) = match start_mode::forget(&data_dir) {
+        Ok(()) => (
+            "Lumen asks at the next start",
+            "The next start shows the start window again: with the window or in the network only.",
+        ),
+        Err(e) => {
+            log::warn!("Cannot forget the start choice: {e}");
+            ("Cannot change the start", "The remembered choice could not be removed – see the log.")
+        }
+    };
+    app.dialog().message(message).title(title).kind(MessageDialogKind::Info).show(|_| {});
+}
+
+/// What the start window shows.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Status {
+    /// choose, starting, running or failed
+    phase: &'static str,
+    /// window or network, once chosen
+    mode: Option<&'static str>,
+    /// this computer's address of the running server
+    url: Option<String>,
+    /// addresses other devices can use (network only)
+    urls: Vec<String>,
+    error: Option<String>,
+    log: String,
+}
+
+#[tauri::command]
+fn status(server: State<'_, Server>) -> Status {
+    let mode = *lock(&server.mode);
+    let url = lock(&server.url).clone();
+    let error = lock(&server.error).clone();
+    let phase = match (mode, &url, &error) {
+        (_, _, Some(_)) => "failed",
+        (None, _, _) => "choose",
+        (Some(_), None, _) => "starting",
+        (Some(_), Some(_), _) => "running",
+    };
+    let port = url.as_deref().and_then(|u| u.trim_end_matches('/').rsplit(':').next()).and_then(|p| p.parse().ok());
+    let urls = match (mode, port) {
+        (Some(StartMode::Network), Some(port)) => lumen_app::network_urls(port),
+        _ => vec![],
+    };
+    Status { phase, mode: mode.map(StartMode::as_str), url, urls, error, log: server.setup.log_file().display().to_string() }
+}
+
+#[tauri::command]
+fn start(app: AppHandle, mode: String, remember: bool) -> Result<(), String> {
+    let mode = StartMode::parse(&mode).ok_or_else(|| format!("Unknown start mode '{mode}'"))?;
+    if remember {
+        let data_dir = &app.state::<Server>().setup.data_dir;
+        if let Err(e) = start_mode::remember(data_dir, mode) {
+            log::warn!("Cannot remember the start choice: {e}");
+        }
+    }
+    log::info!("Starting {}", describe(mode));
+    start_server(&app, mode)
+}
+
+/// In network mode: the whole interface in this window after all.
+#[tauri::command]
+fn open_window(app: AppHandle) {
+    show_interface(&app);
+}
+
+#[tauri::command]
+fn open_browser(server: State<'_, Server>) {
+    if let Some(url) = lock(&server.url).clone() {
+        open(&url);
+    }
+}
+
+#[tauri::command]
+fn quit_lumen(app: AppHandle) {
+    ask_to_quit(&app);
+}
+
 fn ask_to_quit(app: &AppHandle) {
-    let running = app.state::<Server>().url.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+    let running = lock(&app.state::<Server>().url).is_some();
     if !running {
         quit(app);
         return;
@@ -250,19 +493,12 @@ fn start_logging(setup: &DesktopSetup) {
         .try_init();
 }
 
-fn run_server(app: AppHandle, setup: DesktopSetup, stopped: oneshot::Receiver<()>) {
+fn run_server(app: AppHandle, setup: DesktopSetup, mode: StartMode, stopped: oneshot::Receiver<()>) {
     let resources = resources();
+    // the start window shows the message (it is still showing: the interface replaces it only once the server runs)
     let failed = |message: String| {
         log::error!("Lumen could not start: {message}");
-        let log_file = setup.log_file().display().to_string();
-        if let Some(window) = app.get_webview_window(WINDOW) {
-            let script = format!(
-                "window.lumenFailed({}, {})",
-                serde_json_string(&message),
-                serde_json_string(&log_file)
-            );
-            let _ = window.eval(&script);
-        }
+        *lock(&app.state::<Server>().error) = Some(message);
         show_window(&app);
     };
     let profiles = match setup.prepare(&resources.join("fixture-types")) {
@@ -272,7 +508,11 @@ fn run_server(app: AppHandle, setup: DesktopSetup, stopped: oneshot::Receiver<()
     keep_awake();
     let mut defaults = setup.settings();
     defaults.insert("lumen.web-dir".into(), web_dir(&resources).display().to_string());
-    let args: Vec<String> = std::env::args().skip(1).filter(|a| a.starts_with("--")).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).filter(|a| a.starts_with("--")).collect();
+    if mode == StartMode::Network {
+        // after the arguments, so it holds: without network access, nobody could operate Lumen
+        args.push("--lumen.network-access=true".into());
+    }
     let settings = match Settings::from_args_with(defaults, &args) {
         Ok(settings) => settings,
         Err(e) => return failed(format!("Invalid settings: {e}")),
@@ -316,9 +556,9 @@ fn run_server(app: AppHandle, setup: DesktopSetup, stopped: oneshot::Receiver<()
         };
         let port = listener.local_addr().map(|a| a.port()).unwrap_or(address.port());
         let url = format!("http://127.0.0.1:{port}/");
-        *app.state::<Server>().url.lock().unwrap_or_else(|e| e.into_inner()) = Some(url.clone());
-        if let (Some(window), Ok(parsed)) = (app.get_webview_window(WINDOW), url.parse()) {
-            let _ = window.navigate(parsed);
+        *lock(&app.state::<Server>().url) = Some(url);
+        if mode == StartMode::Window {
+            show_interface(&app);
         }
         if let Err(e) = lumen.serve(listener, async { let _ = stopped.await; }).await {
             log::error!("Server stopped: {e}");
@@ -329,23 +569,6 @@ fn run_server(app: AppHandle, setup: DesktopSetup, stopped: oneshot::Receiver<()
 fn web_dir(resources: &Path) -> PathBuf {
     let bundled = resources.join("web");
     if bundled.join("index.html").is_file() { bundled } else { resources.join("lumen-frontend/dist") }
-}
-
-/// A JavaScript string literal.
-fn serde_json_string(text: &str) -> String {
-    let mut out = String::from("\"");
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            c if (c as u32) < 0x20 || c == '\u{2028}' || c == '\u{2029}' => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 /// Keeps the Mac from sleeping while Lumen runs (the display may still sleep).
