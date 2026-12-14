@@ -4,6 +4,7 @@
 pub mod composition;
 pub mod error;
 pub mod json;
+pub mod live;
 pub mod movement;
 pub mod output;
 pub mod party;
@@ -83,12 +84,15 @@ pub struct AppState {
     pub services: Arc<Services>,
     pub sessions: session::SharedSessions,
     pub settings: Arc<WebSettings>,
+    pub live: Arc<live::Live>,
 }
 
 /// All routes of Lumen.
 pub fn router(services: Arc<Services>, settings: WebSettings) -> Router {
-    let state = AppState { services, sessions: Arc::default(), settings: Arc::new(settings.clone()) };
-    let api = Router::new().merge(project::routes()).merge(system::routes()).merge(output::routes()).merge(composition::routes()).merge(scene::routes()).merge(playback::routes()).merge(party::routes()).merge(movement::routes()).merge(transfer::routes());
+    let live = live::Live::new(&services);
+    let state = AppState { services, sessions: Arc::default(), settings: Arc::new(settings.clone()), live };
+    let api = Router::new().merge(project::routes()).merge(system::routes()).merge(output::routes()).merge(composition::routes()).merge(scene::routes()).merge(playback::routes()).merge(party::routes()).merge(movement::routes()).merge(transfer::routes()).merge(live::routes())
+        .route("/actuator/health", axum::routing::get(|| async { axum::Json(serde_json::json!({ "status": "UP" })) }));
     let mut app = api
         .layer(axum::middleware::from_fn_with_state(state.clone(), session::config_lock))
         .layer(axum::middleware::from_fn(session::sessions))
