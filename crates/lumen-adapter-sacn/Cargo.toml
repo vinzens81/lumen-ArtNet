@@ -1,0 +1,12 @@
+[package]
+name = "lumen-adapter-sacn"
+description = "Lumen sACN (E1.31) output"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+socket2 = { version = "0.6", features = ["all"] }
+log.workspace = true

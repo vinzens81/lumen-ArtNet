@@ -1,0 +1,13 @@
+[package]
+name = "lumen-adapter-artnet"
+description = "Lumen Art-Net output, node discovery and the networks of this computer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+socket2 = { version = "0.6", features = ["all"] }
+if-addrs = "0.14"
+log.workspace = true
