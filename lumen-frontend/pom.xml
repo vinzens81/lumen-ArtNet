@@ -49,6 +49,9 @@
 						</goals>
 						<configuration>
 							<arguments>run build</arguments>
+							<environmentVariables>
+								<LUMEN_WEB_OUT_DIR>target/classes/static</LUMEN_WEB_OUT_DIR>
+							</environmentVariables>
 						</configuration>
 					</execution>
 					<execution>

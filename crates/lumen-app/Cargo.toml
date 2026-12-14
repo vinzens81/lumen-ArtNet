@@ -1,0 +1,32 @@
+[package]
+name = "lumen-app"
+description = "Lumen server: configuration, wiring of the services and adapters, HTTP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lumen"
+path = "src/main.rs"
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+lumen-adapter-sqlite = { path = "../lumen-adapter-sqlite" }
+lumen-adapter-library-yaml = { path = "../lumen-adapter-library-yaml" }
+lumen-adapter-artnet = { path = "../lumen-adapter-artnet" }
+lumen-adapter-sacn = { path = "../lumen-adapter-sacn" }
+lumen-adapter-web = { path = "../lumen-adapter-web" }
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde_yaml_ng = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+md-5 = "0.10"
+gethostname = "1"
+env_logger = "0.11"
+log.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+serde_json.workspace = true

@@ -75,6 +75,7 @@ impl Live {
         if self.started.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.dirty.lock().unwrap_or_else(|e| e.into_inner()).clear();
         let weak = Arc::downgrade(self);
         let flusher = services.clone();
         tokio::spawn(repeat(weak.clone(), FLUSH_INTERVAL, move |live| live.flush(&flusher)));
