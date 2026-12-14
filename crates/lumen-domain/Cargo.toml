@@ -1,0 +1,9 @@
+[package]
+name = "lumen-domain"
+description = "Domain model of Lumen: plain Rust, no I/O, no frameworks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
