@@ -1,6 +1,12 @@
 [package]
 name = "lumen-application"
-version = "0.1.0"
-edition = "2024"
+description = "Lumen use cases and ports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
+lumen-domain = { path = "../lumen-domain" }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
