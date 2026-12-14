@@ -1,0 +1,16 @@
+[package]
+name = "lumen-adapter-sqlite"
+description = "Lumen persistence in SQLite: documents, settings, files and backups"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+log.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

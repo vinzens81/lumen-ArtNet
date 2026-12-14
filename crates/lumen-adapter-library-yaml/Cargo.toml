@@ -1,0 +1,18 @@
+[package]
+name = "lumen-adapter-library-yaml"
+description = "Lumen fixture library: YAML profiles and Open Fixture Library import"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumen-domain = { path = "../lumen-domain" }
+lumen-application = { path = "../lumen-application" }
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng = "0.10"
+unicode-normalization = "0.1"
+log.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
