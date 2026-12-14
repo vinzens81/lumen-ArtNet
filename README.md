@@ -2,22 +2,23 @@
 
 > Working title "Lumen" – may be renamed at any time.
 
-A web-based lighting control for theatre plays: a Spring Boot service provides a modern web interface that controls
+A lighting control for theatre plays: a Rust server provides a modern web interface – in the browser or in its own
+desktop window – that controls
 DMX fixtures via **Art-Net** or **sACN** (E1.31). A show is a list of **scenes** that cross-fade into each other on **GO**, with fade-out
 and fade-in running in parallel.
 
 ```
- Browser (tablet / laptop)
+ Browser (tablet / laptop) or the desktop app's window
    ├─ Setup:     project, patch, build scenes
    └─ Show:      scene list, GO, master, blackout
         │  HTTP + WebSocket
         ▼
  ┌──────────────────────────────┐       Art-Net (UDP 6454)       ┌──────────────┐
- │  Lumen server (Spring Boot)  │ ─────────────────────────────▶ │ Art-Net node │──DMX──▶ 💡💡💡
- │  hexagonal, Java 26, Maven   │                                └──────────────┘
+ │  Lumen server (Rust, axum)   │ ─────────────────────────────▶ │ Art-Net node │──DMX──▶ 💡💡💡
+ │  hexagonal, Cargo workspace  │                                └──────────────┘
  └──────────────────────────────┘
      ▲ reads                 ▲ reads/writes
- fixture-types/*.yml      data/lumen.db (SQLite)
+ fixture-types/*.yml      data/lumen.sqlite (SQLite)
  fixture library          projects: patch, universes, scenes, fade times
 ```
 
@@ -47,19 +48,32 @@ and fade-in running in parallel.
 | [docs/MOVEMENT.md](docs/MOVEMENT.md) | Moves – drawn figures for pan/tilt fixtures, size, shift, offset |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Iterative steps with a definition of done |
 
+## Getting started
+
+```bash
+./build.sh            # web UI, server and desktop app, with all tests (needs Rust and Node)
+./run.sh --test       # try it out: Art-Net and sACN off, own database → http://127.0.0.1:8080
+./run.sh              # with Art-Net and sACN output
+./run.sh --desktop    # the desktop app with its own window
+./package-mac.sh      # Mac app as dist/Lumen-<version>.dmg
+```
+
 ## Tech stack
+
+Lumen is being rewritten in Rust (branch `rust-rewrite`); the Java version (Maven modules `lumen-*` in the project
+root) stays in the repository until the Rust version has replaced it.
 
 | Area | Choice |
 |---|---|
-| Language | Java 26 |
-| Framework | Spring Boot 4.x (Web, WebSocket, Validation, Actuator) |
-| Build | Maven multi-module |
-| Fixture library | YAML via Jackson `jackson-dataformat-yaml` |
-| Project data | SQLite (`sqlite-jdbc`), Spring `JdbcClient`, Flyway migrations |
+| Language | Rust (edition 2024), Cargo workspace under `crates/` |
+| HTTP + WebSocket | axum 0.8 on tokio; errors as RFC 9457 problem JSON |
+| Desktop app | Tauri 2: the server runs in-process, its web UI in a native window |
+| Fixture library | YAML via `serde_yaml_ng` |
+| Project data | SQLite via `rusqlite` (bundled), a small document store with numbered migrations |
 | Art-Net | Own lean implementation (ArtDmx, ArtPoll discovery) |
 | sACN | Own lean implementation (E1.31 data packets, multicast or unicast, universe discovery) |
-| Tests | JUnit 5, AssertJ, ArchUnit, Spring Boot Test |
-| Frontend | Vite + TypeScript + Svelte 5, built via `frontend-maven-plugin`, served by Spring Boot |
+| Tests | `cargo test`, incl. dependency rules between the crates and an in-process API test |
+| Frontend | Vite + TypeScript + Svelte 5, built into `lumen-frontend/dist`, served by the server |
 
 ## License
 

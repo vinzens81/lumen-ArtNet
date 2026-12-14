@@ -509,6 +509,33 @@ off); the UI with svelte-check, Vitest and in Chrome (patching with quick setup,
 selecting several fixtures in the grid and the list and setting them up together, the matrix editor with pages and a
 pad, touching and dragging gradients and the pad in party mode, checked on the DMX output, no scrolling at 1920 × 994).
 
+## 🟨 Iteration R – rewrite in Rust 🦀 (branch `rust-rewrite`, 2026-12)
+Reason: one native program instead of a Java runtime, and a desktop window without the browser – while the web
+interface stays for tablets and phones.
+- Cargo workspace `crates/` with the same hexagonal cut: `lumen-domain`, `lumen-application` (use cases + ports as
+  traits), adapters `sqlite`, `library-yaml`, `artnet`, `sacn`, `web`, the server `lumen-app` and the desktop app
+  `lumen-desktop`
+- **Fresh schema:** SQLite as a small document store instead of the 33 Flyway migrations; projects move over with
+  export/import (`.lumen.json` versions 2–5). The Rust version never touches the Java version's `lumen.db` or its
+  backups (own file names, a foreign database is refused)
+- REST API and live WebSocket as before (same paths, DTOs and messages), so the Svelte frontend runs unchanged; it
+  builds into `lumen-frontend/dist`
+- **Desktop app with Tauri 2:** the server runs in-process, its UI in a native window loaded from
+  `http://127.0.0.1:<port>/` (cookies, live socket and PIN lock as in the browser); closing the window keeps Lumen
+  running, quitting asks; shipped fixture profiles are installed and updated like before (changed ones are kept,
+  the new version lies next to them as `*.shipped`). `package-mac.sh` builds the DMG without a Java runtime (about
+  9 MB instead of 96 MB) and declares the local network use (`NSLocalNetworkUsageDescription`)
+- Settings with the same names as in `application.yml`, from `config/lumen.yml` and `--name=value`
+- Dependency rules between the crates checked by a test (instead of ArchUnit), an in-process API test of the wired
+  server
+
+**DoD:** `./build.sh` builds and tests everything, `./run.sh` and `./run.sh --desktop` start Lumen, the existing UI
+works against the Rust server, the DMG installs.
+Status: all of the above done and checked with the tests, via REST and WebSocket on the running server (Art-Net and
+sACN off) and with the desktop app and the packaged app in an isolated home folder. Open: trying the UI view by view
+against the Rust server, the real ESP and sACN receivers, version-1 project files (only via an older Lumen), and
+removing the Java modules once the Rust version has proved itself.
+
 ---
 
 ## Way of working

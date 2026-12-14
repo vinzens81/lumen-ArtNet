@@ -9,6 +9,27 @@ A **project** is a specific theatre play or a specific venue. It records which f
 | SQLite (`data/lumen.db`) | Projects: universes/Art-Net, patch, groups, stage positions, scenes, fade times |
 | `application.yml` | Technical settings: paths, server port, Art-Net bind address, render rate |
 
+## Rust version: a document store
+
+The Rust version (branch `rust-rewrite`) starts with a fresh schema instead of the Flyway tables below. SQLite holds
+a small document store:
+
+| Table | Content |
+|---|---|
+| `records(kind, id, owner, data)` | one JSON document per entity, e.g. `kind = 'fixture'`, `owner` = project id |
+| `sequences(kind, last_id)` | ids are never reused, also after deleting |
+| `settings(key, value)` | PIN hash, network access, operating mode |
+| `blobs(key, content_type, data)` | the stage plan image |
+
+The schema version is `PRAGMA user_version`; a new schema step is a new entry in `MIGRATIONS`
+(`crates/lumen-adapter-sqlite`), existing ones are never changed. New fields of a document get a default, so older
+documents still read. The file is `data/lumen.sqlite` (desktop app: `~/Library/Application Support/Lumen/lumen.sqlite`),
+backups are `lumen-<time>-<reason>.sqlite`. The Java version's `lumen.db` and its `*.db` backups are never changed or
+pruned, and a database of another program is refused. Projects move over with export and import (`.lumen.json`,
+versions 2–5; version 1 has to be exported again from an older Lumen).
+
+The rest of this document describes the schema of the Java version.
+
 ## Decisions
 
 - **One database file** (`data/lumen.db`) with any number of projects. Exactly one project is *active*.

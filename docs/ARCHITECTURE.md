@@ -18,7 +18,7 @@
  └──────────────┘   │  │  UseCase       │     └───────────────────┘  │   └──────────────────┘
                     │  │                │     ┌───────────────────┐  │   ┌──────────────────┐
                     │  └───────┬────────┘     │ ProjectRepository │──│──▶│ SQLite           │
-                    │          ▼              │ SceneRepository   │  │   │ (Flyway, JDBC)   │
+                    │          ▼              │ SceneRepository   │  │   │ (rusqlite)       │
                     │    ┌──────────┐         └───────────────────┘  │   └──────────────────┘
                     │    │  Domain  │         ┌───────────────────┐  │   ┌──────────────────┐
                     │    └──────────┘         │ StateNotifier     │──│──▶│ WebSocket push   │
@@ -26,38 +26,42 @@
                     └────────────────────────────────────────────────┘
 ```
 
-**Rule:** dependencies always point inwards. The domain knows neither Spring nor YAML, SQL or UDP.
-**ArchUnit** tests guard this.
+**Rule:** dependencies always point inwards. The domain knows neither web framework nor YAML, SQL or UDP.
+A test (`crates/lumen-app/tests/architecture.rs`) checks the dependencies of the crates.
 
-## Maven modules
+## Crates
 
 ```
 lumen/
-├── pom.xml                       parent, versions, Java 26
-├── lumen-domain/                 plain Java, no dependencies
-├── lumen-application/            use cases + port interfaces, depends on domain only
-├── lumen-adapter-artnet/         DmxOutputPort → Art-Net UDP, node discovery (ArtPoll)
-├── lumen-adapter-sacn/           DmxOutputPort → sACN (E1.31) UDP multicast/unicast
-├── lumen-adapter-library-yaml/   FixtureLibrary → YAML folder
-├── lumen-adapter-sqlite/         ProjectRepository, SceneRepository → SQLite (Flyway + JdbcClient)
-├── lumen-adapter-web/            REST + WebSocket controllers, DTOs
-├── lumen-adapter-midi/           (optional, later) USB MIDI controller via javax.sound.midi, see MIDI.md
-├── lumen-frontend/               Svelte/Vite, the build ends up as static resources in the JAR
-└── lumen-app/                    Spring Boot main, wiring, application.yml
+├── Cargo.toml                         workspace
+├── crates/
+│   ├── lumen-domain/                  plain Rust, no Lumen or framework dependencies
+│   ├── lumen-application/             use cases + ports (traits: Store, DmxOutput, NodeDirectory, …), depends on domain only
+│   ├── lumen-adapter-artnet/          DmxOutput → Art-Net UDP, node discovery (ArtPoll)
+│   ├── lumen-adapter-sacn/            DmxOutput → sACN (E1.31) UDP multicast/unicast
+│   ├── lumen-adapter-library-yaml/    fixture library → YAML folder, OFL import, folder watcher
+│   ├── lumen-adapter-sqlite/          Store → SQLite document store, backups (VACUUM INTO)
+│   ├── lumen-adapter-web/             REST API, live WebSocket, DTOs, sessions and the setup lock (axum)
+│   ├── lumen-app/                     settings, wiring, the `lumen` server binary
+│   └── lumen-desktop/                 Tauri 2 app: the server in-process, its UI in a native window
+└── lumen-frontend/                    Svelte/Vite, built into lumen-frontend/dist
 ```
 
-Adapter and frontend modules are only created in the iteration that needs them.
+Adapters depend on domain and application, never on each other. Only `lumen-app` and `lumen-desktop` know the
+adapters: `lumen-app` wires the use cases with them (`Lumen::start`), so `lumen-application` stays free of
+frameworks. Services that react to events subscribe to `StateEvents` and hold themselves only weakly; events are
+published after locks are released.
 
-Only `lumen-app` and the adapters know Spring. The use cases are wired as beans in `lumen-app`, so that
-`lumen-application` stays free of frameworks.
+The Java version (Maven modules `lumen-*` in the project root, Spring Boot) remains in the repository until the Rust
+version has replaced it.
 
 ## Data sources
 
 | Source | Content | Docs |
 |---|---|---|
 | YAML folder `fixture-types/` | Fixture library (what a fixture can do) | [FIXTURE-LIBRARY.md](FIXTURE-LIBRARY.md) |
-| SQLite `data/lumen.db` | Projects: universes, patch, groups, scenes, fade times | [PROJECT-DATA.md](PROJECT-DATA.md) |
-| `application.yml` | Technical settings: paths, port, Art-Net interface, render rate | – |
+| SQLite `data/lumen.sqlite` | Projects: universes, patch, groups, scenes, fade times | [PROJECT-DATA.md](PROJECT-DATA.md) |
+| `config/lumen.yml` or `--name=value` | Technical settings: paths, port, Art-Net interface, render rate | `crates/lumen-app/src/config.rs` |
 
 ## Domain model
 

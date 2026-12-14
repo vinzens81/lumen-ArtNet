@@ -3,6 +3,16 @@
 What changed in Lumen, newest first. The version of the Mac app is `1.0.<number of commits>`, so each version range
 below covers the commits of that day. Shown in Lumen under Settings → What's new.
 
+## Unreleased · Rust version
+
+### Changed
+- Lumen is rewritten in Rust: one native program instead of a Java runtime. The web interface, the REST API and the
+  live connection stay the same, so tablets and phones work as before.
+- The Mac app has its own window with the whole interface – no browser needed – and is about 9 MB instead of 96 MB.
+  Closing the window keeps Lumen running, quitting asks first.
+- Projects of the Java version move over with export and import (`.lumen.json`); the Rust version keeps its own
+  database (`lumen.sqlite`) and leaves the old one and its backups untouched.
+
 ## 1.0.118 · 2026-11-07
 
 ### Changed
