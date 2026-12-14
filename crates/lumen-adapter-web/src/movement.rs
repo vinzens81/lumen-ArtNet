@@ -28,8 +28,8 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct PointDto {
-    x: f64,
-    y: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
 }
 
 impl PointDto {
@@ -44,9 +44,9 @@ impl PointDto {
 
 #[derive(Deserialize)]
 pub struct FigureRequest {
-    name: Option<String>,
-    closed: Option<bool>,
-    points: Option<Vec<PointDto>>,
+    pub(crate) name: Option<String>,
+    pub(crate) closed: Option<bool>,
+    pub(crate) points: Option<Vec<PointDto>>,
 }
 
 impl FigureRequest {
@@ -58,10 +58,10 @@ impl FigureRequest {
 
 #[derive(Serialize)]
 pub struct FigureResponse {
-    id: i64,
-    name: String,
-    closed: bool,
-    points: Vec<PointDto>,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) closed: bool,
+    pub(crate) points: Vec<PointDto>,
 }
 
 impl FigureResponse {
@@ -78,12 +78,12 @@ impl FigureResponse {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MoveFixtureDto {
-    fixture_id: Option<i64>,
-    shift_x: Option<f64>,
-    shift_y: Option<f64>,
-    mirror_x: Option<bool>,
-    mirror_y: Option<bool>,
-    reverse: Option<bool>,
+    pub(crate) fixture_id: Option<i64>,
+    pub(crate) shift_x: Option<f64>,
+    pub(crate) shift_y: Option<f64>,
+    pub(crate) mirror_x: Option<bool>,
+    pub(crate) mirror_y: Option<bool>,
+    pub(crate) reverse: Option<bool>,
 }
 
 impl MoveFixtureDto {
@@ -114,18 +114,18 @@ impl MoveFixtureDto {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MoveRequest {
-    name: Option<String>,
-    figure_id: Option<i64>,
-    fixtures: Option<Vec<MoveFixtureDto>>,
-    size_x: Option<f64>,
-    size_y: Option<f64>,
-    shift_x: Option<f64>,
-    shift_y: Option<f64>,
-    rotation: Option<f64>,
-    duration_ms: Option<i64>,
-    repeat: Option<String>,
-    step_offset: Option<i64>,
-    once_start: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) figure_id: Option<i64>,
+    pub(crate) fixtures: Option<Vec<MoveFixtureDto>>,
+    pub(crate) size_x: Option<f64>,
+    pub(crate) size_y: Option<f64>,
+    pub(crate) shift_x: Option<f64>,
+    pub(crate) shift_y: Option<f64>,
+    pub(crate) rotation: Option<f64>,
+    pub(crate) duration_ms: Option<i64>,
+    pub(crate) repeat: Option<String>,
+    pub(crate) step_offset: Option<i64>,
+    pub(crate) once_start: Option<String>,
 }
 
 impl MoveRequest {
@@ -160,19 +160,19 @@ impl MoveRequest {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MoveResponse {
-    id: i64,
-    name: String,
-    figure_id: i64,
-    fixtures: Vec<MoveFixtureDto>,
-    size_x: f64,
-    size_y: f64,
-    shift_x: f64,
-    shift_y: f64,
-    rotation: f64,
-    duration_ms: i64,
-    repeat: &'static str,
-    step_offset: u32,
-    once_start: &'static str,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) figure_id: i64,
+    pub(crate) fixtures: Vec<MoveFixtureDto>,
+    pub(crate) size_x: f64,
+    pub(crate) size_y: f64,
+    pub(crate) shift_x: f64,
+    pub(crate) shift_y: f64,
+    pub(crate) rotation: f64,
+    pub(crate) duration_ms: i64,
+    pub(crate) repeat: &'static str,
+    pub(crate) step_offset: u32,
+    pub(crate) once_start: &'static str,
 }
 
 impl MoveResponse {
@@ -270,9 +270,9 @@ async fn delete_move(State(state): State<AppState>, Path((id, move_id)): Path<(i
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordPositionRequest {
-    move_id: Option<i64>,
-    name: Option<String>,
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) move_id: Option<i64>,
+    pub(crate) name: Option<String>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 async fn record_position(
@@ -294,34 +294,34 @@ async fn record_position(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuickSetupBody {
-    fixture_ids: Option<Vec<i64>>,
-    name: Option<String>,
-    intensity: Option<bool>,
-    colors: Option<bool>,
-    moves: Option<bool>,
-    party_buttons: Option<bool>,
-    gradients: Option<bool>,
-    party_page: Option<usize>,
-    new_party_page: Option<bool>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
+    pub(crate) name: Option<String>,
+    pub(crate) intensity: Option<bool>,
+    pub(crate) colors: Option<bool>,
+    pub(crate) moves: Option<bool>,
+    pub(crate) party_buttons: Option<bool>,
+    pub(crate) gradients: Option<bool>,
+    pub(crate) party_page: Option<usize>,
+    pub(crate) new_party_page: Option<bool>,
 }
 
 #[derive(Serialize)]
 pub struct Made {
-    id: i64,
-    name: String,
+    pub(crate) id: i64,
+    pub(crate) name: String,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuickSetupResponse {
-    name: String,
-    looks: Vec<Made>,
-    compositions: Vec<Made>,
-    moves: Vec<Made>,
-    presets: Vec<Made>,
-    party_page: Option<usize>,
-    party_rows: Vec<u32>,
-    notes: Vec<String>,
+    pub(crate) name: String,
+    pub(crate) looks: Vec<Made>,
+    pub(crate) compositions: Vec<Made>,
+    pub(crate) moves: Vec<Made>,
+    pub(crate) presets: Vec<Made>,
+    pub(crate) party_page: Option<usize>,
+    pub(crate) party_rows: Vec<u32>,
+    pub(crate) notes: Vec<String>,
 }
 
 impl QuickSetupResponse {

@@ -30,27 +30,27 @@ pub fn routes() -> Router<AppState> {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct PartyResponse {
-    on: Vec<PlaceDto>,
-    points: Vec<FaderPointDto>,
-    bpm: f64,
-    beat_origin: i64,
-    speed: f64,
+    pub(crate) on: Vec<PlaceDto>,
+    pub(crate) points: Vec<FaderPointDto>,
+    pub(crate) bpm: f64,
+    pub(crate) beat_origin: i64,
+    pub(crate) speed: f64,
 }
 
 #[derive(Serialize, Clone)]
 pub struct PlaceDto {
-    page: u32,
-    row: u32,
-    column: u32,
+    pub(crate) page: u32,
+    pub(crate) row: u32,
+    pub(crate) column: u32,
 }
 
 #[derive(Serialize, Clone)]
 pub struct FaderPointDto {
-    page: u32,
-    row: u32,
-    column: u32,
-    x: f64,
-    y: f64,
+    pub(crate) page: u32,
+    pub(crate) row: u32,
+    pub(crate) column: u32,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
 }
 
 fn order(place: &PartyPlace) -> (u32, u32, u32) {
@@ -102,8 +102,8 @@ async fn release(State(state): State<AppState>, Path(at): PlacePath) -> ApiResul
 
 #[derive(Deserialize)]
 pub struct SlideRequest {
-    x: Option<f64>,
-    y: Option<f64>,
+    pub(crate) x: Option<f64>,
+    pub(crate) y: Option<f64>,
 }
 
 impl SlideRequest {
@@ -131,7 +131,7 @@ async fn tap_beat(State(state): State<AppState>) -> ApiResult<Json<PartyResponse
 #[derive(Deserialize)]
 pub struct BpmRequest {
     #[serde(default)]
-    bpm: f64,
+    pub(crate) bpm: f64,
 }
 
 async fn set_bpm(State(state): State<AppState>, Body(request): Body<BpmRequest>) -> ApiResult<Json<PartyResponse>> {
@@ -142,7 +142,7 @@ async fn set_bpm(State(state): State<AppState>, Body(request): Body<BpmRequest>)
 #[derive(Deserialize)]
 pub struct SpeedRequest {
     #[serde(default)]
-    speed: f64,
+    pub(crate) speed: f64,
 }
 
 async fn set_speed(State(state): State<AppState>, Body(request): Body<SpeedRequest>) -> ApiResult<Json<PartyResponse>> {
@@ -155,8 +155,8 @@ async fn set_speed(State(state): State<AppState>, Body(request): Body<SpeedReque
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FaderDto {
-    kind: Option<String>,
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) kind: Option<String>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 impl FaderDto {
@@ -174,20 +174,20 @@ impl FaderDto {
 #[serde(rename_all = "camelCase")]
 pub struct PartyCellDto {
     #[serde(default)]
-    row: u32,
+    pub(crate) row: u32,
     #[serde(default)]
-    column: u32,
-    label: Option<String>,
-    scene_id: Option<i64>,
-    composition_id: Option<i64>,
-    move_id: Option<i64>,
-    color: Option<String>,
-    border_color: Option<String>,
-    mode: Option<String>,
-    group: Option<String>,
-    span: Option<u32>,
-    row_span: Option<u32>,
-    fader: Option<FaderDto>,
+    pub(crate) column: u32,
+    pub(crate) label: Option<String>,
+    pub(crate) scene_id: Option<i64>,
+    pub(crate) composition_id: Option<i64>,
+    pub(crate) move_id: Option<i64>,
+    pub(crate) color: Option<String>,
+    pub(crate) border_color: Option<String>,
+    pub(crate) mode: Option<String>,
+    pub(crate) group: Option<String>,
+    pub(crate) span: Option<u32>,
+    pub(crate) row_span: Option<u32>,
+    pub(crate) fader: Option<FaderDto>,
 }
 
 impl PartyCellDto {
@@ -239,11 +239,11 @@ impl PartyCellDto {
 
 #[derive(Serialize, Deserialize)]
 pub struct PartyPageDto {
-    name: Option<String>,
-    rows: Option<u32>,
-    columns: Option<u32>,
-    separators: Option<Vec<u32>>,
-    cells: Option<Vec<PartyCellDto>>,
+    pub(crate) name: Option<String>,
+    pub(crate) rows: Option<u32>,
+    pub(crate) columns: Option<u32>,
+    pub(crate) separators: Option<Vec<u32>>,
+    pub(crate) cells: Option<Vec<PartyCellDto>>,
 }
 
 impl PartyPageDto {
@@ -272,7 +272,7 @@ impl PartyPageDto {
 
 #[derive(Serialize, Deserialize)]
 pub struct PartyMatrixDto {
-    pages: Option<Vec<PartyPageDto>>,
+    pub(crate) pages: Option<Vec<PartyPageDto>>,
 }
 
 impl PartyMatrixDto {

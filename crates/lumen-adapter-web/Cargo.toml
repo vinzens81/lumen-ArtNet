@@ -15,6 +15,7 @@ serde.workspace = true
 serde_json.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 getrandom = "0.3"
+base64 = "0.22"
 if-addrs = "0.14"
 futures-util = "0.3"
 log.workspace = true

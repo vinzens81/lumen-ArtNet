@@ -44,17 +44,17 @@ pub fn routes() -> Router<AppState> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectRequest {
-    name: Option<String>,
-    venue: Option<String>,
-    fade_in_ms: Option<i64>,
-    fade_out_ms: Option<i64>,
-    fade_curve: Option<String>,
-    dim_out_ms: Option<i64>,
-    travel_ms: Option<i64>,
+    pub(crate) name: Option<String>,
+    pub(crate) venue: Option<String>,
+    pub(crate) fade_in_ms: Option<i64>,
+    pub(crate) fade_out_ms: Option<i64>,
+    pub(crate) fade_curve: Option<String>,
+    pub(crate) dim_out_ms: Option<i64>,
+    pub(crate) travel_ms: Option<i64>,
 }
 
 impl ProjectRequest {
-    fn to_spec(&self) -> ApiResult<ProjectSpec> {
+    pub(crate) fn to_spec(&self) -> ApiResult<ProjectSpec> {
         let default_fade = millis(ProjectSpec::DEFAULT_FADE);
         Ok(ProjectSpec::new(
             self.name.as_deref().unwrap_or(""),
@@ -74,17 +74,17 @@ impl ProjectRequest {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectResponse {
-    id: i64,
-    name: String,
-    venue: Option<String>,
-    fade_in_ms: i64,
-    fade_out_ms: i64,
-    fade_curve: &'static str,
-    dim_out_ms: i64,
-    travel_ms: i64,
-    active: bool,
-    created_at: String,
-    updated_at: String,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) venue: Option<String>,
+    pub(crate) fade_in_ms: i64,
+    pub(crate) fade_out_ms: i64,
+    pub(crate) fade_curve: &'static str,
+    pub(crate) dim_out_ms: i64,
+    pub(crate) travel_ms: i64,
+    pub(crate) active: bool,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 impl ProjectResponse {
@@ -151,17 +151,17 @@ const MODE_BROADCAST: &str = "broadcast";
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct ArtNetDto {
-    net: i64,
-    subnet: i64,
-    universe: i64,
+    pub(crate) net: i64,
+    pub(crate) subnet: i64,
+    pub(crate) universe: i64,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SacnDto {
-    universe: Option<i64>,
-    priority: Option<i64>,
-    ip_addresses: Option<Vec<String>>,
+    pub(crate) universe: Option<i64>,
+    pub(crate) priority: Option<i64>,
+    pub(crate) ip_addresses: Option<Vec<String>>,
 }
 
 impl SacnDto {
@@ -186,18 +186,18 @@ impl SacnDto {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UniverseRequest {
-    number: Option<i64>,
-    name: Option<String>,
-    artnet: Option<ArtNetDto>,
-    mode: Option<String>,
-    ip_addresses: Option<Vec<String>>,
-    network_interface: Option<String>,
-    protocol: Option<String>,
-    sacn: Option<SacnDto>,
+    pub(crate) number: Option<i64>,
+    pub(crate) name: Option<String>,
+    pub(crate) artnet: Option<ArtNetDto>,
+    pub(crate) mode: Option<String>,
+    pub(crate) ip_addresses: Option<Vec<String>>,
+    pub(crate) network_interface: Option<String>,
+    pub(crate) protocol: Option<String>,
+    pub(crate) sacn: Option<SacnDto>,
 }
 
 impl UniverseRequest {
-    fn to_spec(&self) -> ApiResult<UniverseSpec> {
+    pub(crate) fn to_spec(&self) -> ApiResult<UniverseSpec> {
         let number = self.number.unwrap_or(0);
         let address = match self.artnet {
             Some(a) => ArtNetAddress::new(a.net, a.subnet, a.universe)?,
@@ -230,17 +230,17 @@ impl UniverseRequest {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UniverseResponse {
-    id: i64,
-    number: u32,
-    name: Option<String>,
-    display_name: String,
-    artnet: ArtNetDto,
-    port_address: u16,
-    mode: &'static str,
-    ip_addresses: Vec<String>,
-    network_interface: Option<String>,
-    protocol: &'static str,
-    sacn: SacnDto,
+    pub(crate) id: i64,
+    pub(crate) number: u32,
+    pub(crate) name: Option<String>,
+    pub(crate) display_name: String,
+    pub(crate) artnet: ArtNetDto,
+    pub(crate) port_address: u16,
+    pub(crate) mode: &'static str,
+    pub(crate) ip_addresses: Vec<String>,
+    pub(crate) network_interface: Option<String>,
+    pub(crate) protocol: &'static str,
+    pub(crate) sacn: SacnDto,
 }
 
 impl UniverseResponse {
@@ -299,15 +299,15 @@ async fn delete_universe(State(state): State<AppState>, Path((id, universe_id)):
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct PositionDto {
-    x: f64,
-    y: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct StageShapeDto {
-    kind: Option<String>,
-    rotation: Option<i64>,
-    length: Option<f64>,
+    pub(crate) kind: Option<String>,
+    pub(crate) rotation: Option<i64>,
+    pub(crate) length: Option<f64>,
 }
 
 impl StageShapeDto {
@@ -327,29 +327,29 @@ impl StageShapeDto {
 #[derive(Serialize, Deserialize, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitsDto {
-    pan_min: i32,
-    pan_max: i32,
-    tilt_min: i32,
-    tilt_max: i32,
+    pub(crate) pan_min: i32,
+    pub(crate) pan_max: i32,
+    pub(crate) tilt_min: i32,
+    pub(crate) tilt_max: i32,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FixtureRequest {
-    name: Option<String>,
-    short_name: Option<String>,
-    fixture_type_id: Option<String>,
-    mode: Option<String>,
-    universe_id: Option<i64>,
-    address: Option<i64>,
-    position: Option<PositionDto>,
-    sort_order: Option<i32>,
-    stage_shape: Option<StageShapeDto>,
-    limits: Option<LimitsDto>,
+    pub(crate) name: Option<String>,
+    pub(crate) short_name: Option<String>,
+    pub(crate) fixture_type_id: Option<String>,
+    pub(crate) mode: Option<String>,
+    pub(crate) universe_id: Option<i64>,
+    pub(crate) address: Option<i64>,
+    pub(crate) position: Option<PositionDto>,
+    pub(crate) sort_order: Option<i32>,
+    pub(crate) stage_shape: Option<StageShapeDto>,
+    pub(crate) limits: Option<LimitsDto>,
 }
 
 impl FixtureRequest {
-    fn to_spec(&self) -> ApiResult<FixtureSpec> {
+    pub(crate) fn to_spec(&self) -> ApiResult<FixtureSpec> {
         let position = match self.position {
             Some(p) => Some(Position::new(p.x, p.y)?),
             None => None,
@@ -380,19 +380,19 @@ impl FixtureRequest {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FixtureResponse {
-    id: i64,
-    name: String,
-    short_name: Option<String>,
-    fixture_type_id: String,
-    mode: String,
-    universe_id: i64,
-    address: u32,
-    channel_count: Option<usize>,
-    last_address: Option<usize>,
-    position: Option<PositionDto>,
-    sort_order: i32,
-    stage_shape: StageShapeDto,
-    limits: Option<LimitsDto>,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) short_name: Option<String>,
+    pub(crate) fixture_type_id: String,
+    pub(crate) mode: String,
+    pub(crate) universe_id: i64,
+    pub(crate) address: u32,
+    pub(crate) channel_count: Option<usize>,
+    pub(crate) last_address: Option<usize>,
+    pub(crate) position: Option<PositionDto>,
+    pub(crate) sort_order: i32,
+    pub(crate) stage_shape: StageShapeDto,
+    pub(crate) limits: Option<LimitsDto>,
 }
 
 pub fn fixture_response(state: &AppState, fixture: &PatchedFixture) -> FixtureResponse {
@@ -452,20 +452,20 @@ async fn delete_fixture(State(state): State<AppState>, Path((id, fixture_id)): P
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupRequest {
-    name: Option<String>,
-    color: Option<String>,
-    sort_order: Option<i32>,
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) name: Option<String>,
+    pub(crate) color: Option<String>,
+    pub(crate) sort_order: Option<i32>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupResponse {
-    id: i64,
-    name: String,
-    color: Option<String>,
-    sort_order: i32,
-    fixture_ids: Vec<i64>,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) color: Option<String>,
+    pub(crate) sort_order: i32,
+    pub(crate) fixture_ids: Vec<i64>,
 }
 
 impl GroupResponse {
@@ -481,7 +481,7 @@ impl GroupResponse {
     }
 }
 
-fn group_spec(request: &GroupRequest) -> ApiResult<GroupSpec> {
+pub(crate) fn group_spec(request: &GroupRequest) -> ApiResult<GroupSpec> {
     Ok(GroupSpec::new(
         request.name.as_deref().unwrap_or(""),
         request.color.as_deref(),
@@ -521,10 +521,10 @@ async fn delete_group(State(state): State<AppState>, Path((id, group_id)): Path<
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PatchIssueResponse {
-    severity: String,
-    fixture_ids: Vec<i64>,
-    universe_ids: Vec<i64>,
-    message: String,
+    pub(crate) severity: String,
+    pub(crate) fixture_ids: Vec<i64>,
+    pub(crate) universe_ids: Vec<i64>,
+    pub(crate) message: String,
 }
 
 impl PatchIssueResponse {
@@ -546,7 +546,7 @@ async fn issues(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 
 #[derive(Deserialize)]
 pub struct PositionsRequest {
-    positions: Option<HashMap<i64, Option<PositionDto>>>,
+    pub(crate) positions: Option<HashMap<i64, Option<PositionDto>>>,
 }
 
 async fn place_fixtures(

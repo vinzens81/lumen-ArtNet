@@ -37,50 +37,50 @@ pub fn routes() -> Router<AppState> {
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaybackResponse {
-    available: bool,
-    position: i64,
-    scene_count: usize,
-    current_scene_id: Option<i64>,
-    next_scene_id: Option<i64>,
-    next_is_end: bool,
-    fade: Option<FadeResponse>,
-    paused: bool,
-    auto_follow_in_ms: Option<i64>,
-    resume_scene_id: Option<i64>,
-    keys: Vec<KeyResponse>,
-    script_line: u32,
-    section: usize,
-    faders: Vec<FaderLevelResponse>,
-    show_time_ms: Option<i64>,
-    show_time_running: bool,
+    pub(crate) available: bool,
+    pub(crate) position: i64,
+    pub(crate) scene_count: usize,
+    pub(crate) current_scene_id: Option<i64>,
+    pub(crate) next_scene_id: Option<i64>,
+    pub(crate) next_is_end: bool,
+    pub(crate) fade: Option<FadeResponse>,
+    pub(crate) paused: bool,
+    pub(crate) auto_follow_in_ms: Option<i64>,
+    pub(crate) resume_scene_id: Option<i64>,
+    pub(crate) keys: Vec<KeyResponse>,
+    pub(crate) script_line: u32,
+    pub(crate) section: usize,
+    pub(crate) faders: Vec<FaderLevelResponse>,
+    pub(crate) show_time_ms: Option<i64>,
+    pub(crate) show_time_running: bool,
 }
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyResponse {
-    slot: u32,
-    name: String,
-    mode: &'static str,
-    on: bool,
-    level: f64,
+    pub(crate) slot: u32,
+    pub(crate) name: String,
+    pub(crate) mode: &'static str,
+    pub(crate) on: bool,
+    pub(crate) level: f64,
 }
 
 #[derive(Serialize, Clone)]
 pub struct FaderLevelResponse {
-    slot: u32,
-    name: String,
-    level: f64,
+    pub(crate) slot: u32,
+    pub(crate) name: String,
+    pub(crate) level: f64,
 }
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct FadeResponse {
-    from_scene_id: Option<i64>,
-    elapsed_ms: i64,
-    fade_in_ms: i64,
-    fade_out_ms: i64,
-    delay_ms: i64,
-    within_scene: bool,
+    pub(crate) from_scene_id: Option<i64>,
+    pub(crate) elapsed_ms: i64,
+    pub(crate) fade_in_ms: i64,
+    pub(crate) fade_out_ms: i64,
+    pub(crate) delay_ms: i64,
+    pub(crate) within_scene: bool,
 }
 
 impl PlaybackResponse {
@@ -175,7 +175,7 @@ async fn release_key(State(state): State<AppState>, Path(slot): Path<u32>) -> An
 
 #[derive(Deserialize)]
 pub struct LevelRequest {
-    level: Option<f64>,
+    pub(crate) level: Option<f64>,
 }
 
 async fn set_fader(State(state): State<AppState>, Path(slot): Path<u32>, Body(request): Body<LevelRequest>) -> Answer {
@@ -186,7 +186,7 @@ async fn set_fader(State(state): State<AppState>, Path(slot): Path<u32>, Body(re
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NextRequest {
-    scene_id: Option<i64>,
+    pub(crate) scene_id: Option<i64>,
 }
 
 async fn set_next(State(state): State<AppState>, Body(request): Body<NextRequest>) -> Answer {
@@ -197,9 +197,9 @@ async fn set_next(State(state): State<AppState>, Body(request): Body<NextRequest
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScriptLineRequest {
-    scene_id: Option<i64>,
-    line: Option<u32>,
-    section: Option<usize>,
+    pub(crate) scene_id: Option<i64>,
+    pub(crate) line: Option<u32>,
+    pub(crate) section: Option<usize>,
 }
 
 async fn set_script_line(State(state): State<AppState>, Body(request): Body<ScriptLineRequest>) -> Answer {
@@ -211,7 +211,7 @@ async fn set_script_line(State(state): State<AppState>, Body(request): Body<Scri
 
 #[derive(Serialize, Deserialize)]
 pub struct ModeBody {
-    mode: Option<String>,
+    pub(crate) mode: Option<String>,
 }
 
 async fn mode(State(state): State<AppState>) -> Json<ModeBody> {
@@ -236,16 +236,16 @@ async fn set_mode(State(state): State<AppState>, session: SessionId, Body(body):
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FaderRequest {
-    name: Option<String>,
-    composition_id: Option<i64>,
+    pub(crate) name: Option<String>,
+    pub(crate) composition_id: Option<i64>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FaderResponse {
-    slot: u32,
-    name: Option<String>,
-    composition_id: i64,
+    pub(crate) slot: u32,
+    pub(crate) name: Option<String>,
+    pub(crate) composition_id: i64,
 }
 
 impl FaderResponse {

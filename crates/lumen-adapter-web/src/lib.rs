@@ -12,6 +12,7 @@ pub mod project;
 pub mod scene;
 pub mod session;
 pub mod system;
+pub mod transfer;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -87,7 +88,7 @@ pub struct AppState {
 /// All routes of Lumen.
 pub fn router(services: Arc<Services>, settings: WebSettings) -> Router {
     let state = AppState { services, sessions: Arc::default(), settings: Arc::new(settings.clone()) };
-    let api = Router::new().merge(project::routes()).merge(system::routes()).merge(output::routes()).merge(composition::routes()).merge(scene::routes()).merge(playback::routes()).merge(party::routes()).merge(movement::routes());
+    let api = Router::new().merge(project::routes()).merge(system::routes()).merge(output::routes()).merge(composition::routes()).merge(scene::routes()).merge(playback::routes()).merge(party::routes()).merge(movement::routes()).merge(transfer::routes());
     let mut app = api
         .layer(axum::middleware::from_fn_with_state(state.clone(), session::config_lock))
         .layer(axum::middleware::from_fn(session::sessions))

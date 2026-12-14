@@ -41,8 +41,8 @@ async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
 
 #[derive(Serialize)]
 pub struct DmxResponse {
-    universe: u32,
-    values: Vec<u8>,
+    pub(crate) universe: u32,
+    pub(crate) values: Vec<u8>,
 }
 
 async fn dmx(State(state): State<AppState>, Path(number): Path<u32>) -> ApiResult<Json<DmxResponse>> {
@@ -52,8 +52,8 @@ async fn dmx(State(state): State<AppState>, Path(number): Path<u32>) -> ApiResul
 
 #[derive(Serialize)]
 pub struct MasterResponse {
-    level: f64,
-    blackout: bool,
+    pub(crate) level: f64,
+    pub(crate) blackout: bool,
 }
 
 impl MasterResponse {
@@ -68,7 +68,7 @@ async fn master(State(state): State<AppState>) -> Json<MasterResponse> {
 
 #[derive(Deserialize)]
 pub struct LevelRequest {
-    level: Option<f64>,
+    pub(crate) level: Option<f64>,
 }
 
 async fn set_master(State(state): State<AppState>, Body(request): Body<LevelRequest>) -> ApiResult<Json<MasterResponse>> {
@@ -78,7 +78,7 @@ async fn set_master(State(state): State<AppState>, Body(request): Body<LevelRequ
 
 #[derive(Deserialize)]
 pub struct BlackoutRequest {
-    active: Option<bool>,
+    pub(crate) active: Option<bool>,
 }
 
 async fn set_blackout(State(state): State<AppState>, Body(request): Body<BlackoutRequest>) -> Json<MasterResponse> {
@@ -109,8 +109,8 @@ async fn set_values(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectionRequest {
-    fixture_ids: Option<Vec<i64>>,
-    values: Option<ValuesBody>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
+    pub(crate) values: Option<ValuesBody>,
 }
 
 async fn set_selection_values(State(state): State<AppState>, Body(request): Body<SelectionRequest>) -> ApiResult<Json<ValueMapJson>> {
@@ -136,7 +136,7 @@ async fn clear_fixture(State(state): State<AppState>, Path(fixture_id): Path<i64
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FixturesRequest {
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 async fn clear_fixtures(State(state): State<AppState>, Body(request): Body<FixturesRequest>) -> ApiResult<StatusCode> {
@@ -154,21 +154,21 @@ async fn clear(State(state): State<AppState>) -> StatusCode {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PresetRequest {
-    name: Option<String>,
-    group: Option<String>,
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) name: Option<String>,
+    pub(crate) group: Option<String>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 #[derive(Serialize)]
 pub struct PresetResponse {
-    id: i64,
-    name: String,
-    group: &'static str,
-    values: ValueMapJson,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) group: &'static str,
+    pub(crate) values: ValueMapJson,
 }
 
 impl PresetResponse {
-    fn from(preset: &Preset) -> Self {
+    pub(crate) fn from(preset: &Preset) -> Self {
         Self {
             id: preset.id,
             name: preset.spec.name.clone(),

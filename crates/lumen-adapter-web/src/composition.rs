@@ -51,19 +51,19 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 pub struct LookRequest {
-    name: Option<String>,
-    record: Option<bool>,
-    shared: Option<bool>,
-    folder: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) record: Option<bool>,
+    pub(crate) shared: Option<bool>,
+    pub(crate) folder: Option<String>,
 }
 
 /// What to record: everything (replace), or only some fixtures and attribute groups merged into what is there.
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordRequest {
-    merge: Option<bool>,
-    fixture_ids: Option<Vec<i64>>,
-    groups: Option<Vec<String>>,
+    pub(crate) merge: Option<bool>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
+    pub(crate) groups: Option<Vec<String>>,
 }
 
 impl RecordRequest {
@@ -80,13 +80,13 @@ impl RecordRequest {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LookResponse {
-    id: i64,
-    name: String,
-    owner: Option<i64>,
-    fixture_count: usize,
-    values: ValueMapJson,
-    presets: PresetRefsJson,
-    folder: String,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) owner: Option<i64>,
+    pub(crate) fixture_count: usize,
+    pub(crate) values: ValueMapJson,
+    pub(crate) presets: PresetRefsJson,
+    pub(crate) folder: String,
 }
 
 impl LookResponse {
@@ -106,12 +106,12 @@ impl LookResponse {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RevisionResponse {
-    id: i64,
-    created_at: String,
-    reason: String,
-    fixture_count: usize,
-    values: ValueMapJson,
-    presets: PresetRefsJson,
+    pub(crate) id: i64,
+    pub(crate) created_at: String,
+    pub(crate) reason: String,
+    pub(crate) fixture_count: usize,
+    pub(crate) values: ValueMapJson,
+    pub(crate) presets: PresetRefsJson,
 }
 
 impl RevisionResponse {
@@ -227,13 +227,13 @@ fn enum_name<E: Serialize>(value: &E) -> String {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompositionRequest {
-    name: Option<String>,
-    fade_ms: Option<i64>,
-    hold_ms: Option<i64>,
-    play_mode: Option<String>,
-    intensity_mode: Option<String>,
-    steps: Option<Vec<StepDto>>,
-    folder: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) fade_ms: Option<i64>,
+    pub(crate) hold_ms: Option<i64>,
+    pub(crate) play_mode: Option<String>,
+    pub(crate) intensity_mode: Option<String>,
+    pub(crate) steps: Option<Vec<StepDto>>,
+    pub(crate) folder: Option<String>,
 }
 
 impl CompositionRequest {
@@ -262,10 +262,10 @@ impl CompositionRequest {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StepDto {
-    look_id: Option<i64>,
-    fade_ms: Option<i64>,
-    hold_ms: Option<i64>,
-    parallel: Option<bool>,
+    pub(crate) look_id: Option<i64>,
+    pub(crate) fade_ms: Option<i64>,
+    pub(crate) hold_ms: Option<i64>,
+    pub(crate) parallel: Option<bool>,
 }
 
 impl StepDto {
@@ -292,8 +292,8 @@ impl StepDto {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TargetDto {
-    group_id: Option<i64>,
-    fixture_ids: Option<Vec<i64>>,
+    pub(crate) group_id: Option<i64>,
+    pub(crate) fixture_ids: Option<Vec<i64>>,
 }
 
 impl TargetDto {
@@ -316,10 +316,10 @@ impl TargetDto {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GeneratorDto {
-    kind: Option<String>,
-    params: Option<Value>,
-    target: Option<TargetDto>,
-    per_head: Option<bool>,
+    pub(crate) kind: Option<String>,
+    pub(crate) params: Option<Value>,
+    pub(crate) target: Option<TargetDto>,
+    pub(crate) per_head: Option<bool>,
 }
 
 impl GeneratorDto {
@@ -336,10 +336,10 @@ impl GeneratorDto {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GeneratorResponse {
-    kind: &'static str,
-    params: Value,
-    target: TargetDto,
-    per_head: bool,
+    pub(crate) kind: &'static str,
+    pub(crate) params: Value,
+    pub(crate) target: TargetDto,
+    pub(crate) per_head: bool,
 }
 
 pub fn generator_response(settings: &GeneratorSettings) -> GeneratorResponse {
@@ -473,15 +473,15 @@ pub fn effect(kind: &str, params: Option<&Value>) -> ApiResult<Effect> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompositionResponse {
-    id: i64,
-    name: String,
-    fade_ms: i64,
-    hold_ms: i64,
-    play_mode: &'static str,
-    intensity_mode: &'static str,
-    generator: Option<GeneratorResponse>,
-    steps: Vec<StepDto>,
-    folder: String,
+    pub(crate) id: i64,
+    pub(crate) name: String,
+    pub(crate) fade_ms: i64,
+    pub(crate) hold_ms: i64,
+    pub(crate) play_mode: &'static str,
+    pub(crate) intensity_mode: &'static str,
+    pub(crate) generator: Option<GeneratorResponse>,
+    pub(crate) steps: Vec<StepDto>,
+    pub(crate) folder: String,
 }
 
 impl CompositionResponse {
@@ -560,20 +560,20 @@ async fn delete_composition(State(state): State<AppState>, Path((id, composition
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StagePreviewResponse {
-    composition_id: Option<i64>,
-    move_id: Option<i64>,
-    scene_id: Option<i64>,
-    marker: Option<String>,
-    fade: Option<FadeResponse>,
+    pub(crate) composition_id: Option<i64>,
+    pub(crate) move_id: Option<i64>,
+    pub(crate) scene_id: Option<i64>,
+    pub(crate) marker: Option<String>,
+    pub(crate) fade: Option<FadeResponse>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FadeResponse {
-    elapsed_ms: i64,
-    fade_in_ms: i64,
-    fade_out_ms: i64,
-    delay_ms: i64,
+    pub(crate) elapsed_ms: i64,
+    pub(crate) fade_in_ms: i64,
+    pub(crate) fade_out_ms: i64,
+    pub(crate) delay_ms: i64,
 }
 
 impl StagePreviewResponse {
@@ -595,7 +595,7 @@ impl StagePreviewResponse {
 
 #[derive(Deserialize)]
 pub struct MarkerQuery {
-    marker: Option<String>,
+    pub(crate) marker: Option<String>,
 }
 
 fn preview(state: &AppState) -> Json<StagePreviewResponse> {

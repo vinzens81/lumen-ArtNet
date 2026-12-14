@@ -61,19 +61,19 @@ pub fn timing(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneRequest {
-    number: Option<String>,
-    name: Option<String>,
-    cue_note: Option<String>,
-    auto_follow_ms: Option<i64>,
-    fade_in_ms: Option<i64>,
-    fade_out_ms: Option<i64>,
-    delay_ms: Option<i64>,
-    fade_curve: Option<String>,
-    script: Option<String>,
-    record: Option<bool>,
-    move_in_dark: Option<bool>,
-    dim_out_ms: Option<i64>,
-    travel_ms: Option<i64>,
+    pub(crate) number: Option<String>,
+    pub(crate) name: Option<String>,
+    pub(crate) cue_note: Option<String>,
+    pub(crate) auto_follow_ms: Option<i64>,
+    pub(crate) fade_in_ms: Option<i64>,
+    pub(crate) fade_out_ms: Option<i64>,
+    pub(crate) delay_ms: Option<i64>,
+    pub(crate) fade_curve: Option<String>,
+    pub(crate) script: Option<String>,
+    pub(crate) record: Option<bool>,
+    pub(crate) move_in_dark: Option<bool>,
+    pub(crate) dim_out_ms: Option<i64>,
+    pub(crate) travel_ms: Option<i64>,
 }
 
 impl SceneRequest {
@@ -100,12 +100,12 @@ impl SceneRequest {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneCompositionDto {
-    composition_id: Option<i64>,
-    level: Option<f64>,
-    speed_factor: Option<f64>,
-    restart: Option<bool>,
-    fade_in_ms: Option<i64>,
-    fade_out_ms: Option<i64>,
+    pub(crate) composition_id: Option<i64>,
+    pub(crate) level: Option<f64>,
+    pub(crate) speed_factor: Option<f64>,
+    pub(crate) restart: Option<bool>,
+    pub(crate) fade_in_ms: Option<i64>,
+    pub(crate) fade_out_ms: Option<i64>,
 }
 
 impl SceneCompositionDto {
@@ -136,8 +136,8 @@ impl SceneCompositionDto {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneLookDto {
-    look_id: Option<i64>,
-    level: Option<f64>,
+    pub(crate) look_id: Option<i64>,
+    pub(crate) level: Option<f64>,
 }
 
 impl SceneLookDto {
@@ -154,7 +154,7 @@ impl SceneLookDto {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneMoveDto {
-    move_id: Option<i64>,
+    pub(crate) move_id: Option<i64>,
 }
 
 impl SceneMoveDto {
@@ -171,12 +171,12 @@ impl SceneMoveDto {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SectionDto {
-    marker: Option<String>,
-    compositions: Option<Vec<SceneCompositionDto>>,
-    looks: Option<Vec<SceneLookDto>>,
-    moves: Option<Vec<SceneMoveDto>>,
-    fade_in_ms: Option<i64>,
-    fade_out_ms: Option<i64>,
+    pub(crate) marker: Option<String>,
+    pub(crate) compositions: Option<Vec<SceneCompositionDto>>,
+    pub(crate) looks: Option<Vec<SceneLookDto>>,
+    pub(crate) moves: Option<Vec<SceneMoveDto>>,
+    pub(crate) fade_in_ms: Option<i64>,
+    pub(crate) fade_out_ms: Option<i64>,
 }
 
 impl SectionDto {
@@ -199,11 +199,11 @@ impl SectionDto {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneKeyDto {
-    slot: Option<i64>,
-    composition_id: Option<i64>,
-    move_id: Option<i64>,
-    mode: Option<String>,
-    fade_ms: Option<i64>,
+    pub(crate) slot: Option<i64>,
+    pub(crate) composition_id: Option<i64>,
+    pub(crate) move_id: Option<i64>,
+    pub(crate) mode: Option<String>,
+    pub(crate) fade_ms: Option<i64>,
 }
 
 impl SceneKeyDto {
@@ -232,24 +232,24 @@ impl SceneKeyDto {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneResponse {
-    id: i64,
-    number: String,
-    name: String,
-    cue_note: Option<String>,
-    auto_follow_ms: Option<i64>,
-    fade_in_ms: Option<i64>,
-    fade_out_ms: Option<i64>,
-    delay_ms: i64,
-    fade_curve: Option<&'static str>,
-    move_in_dark: bool,
-    dim_out_ms: Option<i64>,
-    travel_ms: Option<i64>,
-    script: String,
-    compositions: Vec<SceneCompositionDto>,
-    keys: Vec<SceneKeyDto>,
-    looks: Vec<SceneLookDto>,
-    moves: Vec<SceneMoveDto>,
-    sections: Vec<SectionDto>,
+    pub(crate) id: i64,
+    pub(crate) number: String,
+    pub(crate) name: String,
+    pub(crate) cue_note: Option<String>,
+    pub(crate) auto_follow_ms: Option<i64>,
+    pub(crate) fade_in_ms: Option<i64>,
+    pub(crate) fade_out_ms: Option<i64>,
+    pub(crate) delay_ms: i64,
+    pub(crate) fade_curve: Option<&'static str>,
+    pub(crate) move_in_dark: bool,
+    pub(crate) dim_out_ms: Option<i64>,
+    pub(crate) travel_ms: Option<i64>,
+    pub(crate) script: String,
+    pub(crate) compositions: Vec<SceneCompositionDto>,
+    pub(crate) keys: Vec<SceneKeyDto>,
+    pub(crate) looks: Vec<SceneLookDto>,
+    pub(crate) moves: Vec<SceneMoveDto>,
+    pub(crate) sections: Vec<SectionDto>,
 }
 
 impl SceneResponse {
@@ -313,7 +313,7 @@ async fn update(
 
 #[derive(Deserialize)]
 pub struct DuplicateRequest {
-    number: Option<String>,
+    pub(crate) number: Option<String>,
 }
 
 async fn duplicate(
