@@ -7,45 +7,49 @@ done and what comes next is in `docs/ROADMAP.md`. Read the doc for the area you 
 
 ## Language
 
-Everything is **English**: code, comments, Javadoc, log and error messages, API responses, test data, example
+Everything is **English**: code, comments, doc comments, log and error messages, API responses, test data, example
 profiles in `fixture-types/`, the web UI, `README.md`, `docs/` and `CHANGELOG.md`. Only `CLAUDE.md` is German.
 Talk to the user in the language they write in.
 
 ## Build, run, test
 
 ```bash
-./build.sh                  # clean build with all tests; --fast skips tests
-./run.sh                    # starts the built JAR (builds first if there is none); --build always rebuilds
-./run.sh --test             # Art-Net off, own DB data/test.db – for trying things without real devices
+./build.sh                  # web UI, server and desktop app with all tests; --fast skips tests, --clean starts fresh
+./run.sh                    # starts the server target/release/lumen (builds first if needed); --build always rebuilds
+./run.sh --test             # Art-Net and sACN off, own DB data/test.sqlite – for trying things without real devices
+./run.sh --desktop          # the desktop app (Tauri window) instead of the server alone; combine with --test
 ./run.sh -- --server.port=8099   # everything after -- goes to Lumen
 ./package-mac.sh            # Mac app dist/Lumen-<version>.dmg (version 1.0.<number of commits>)
 
-./mvnw verify                          # build + all tests, including ArchUnit
-./mvnw -pl lumen-domain test           # one module
+cargo test --workspace                 # all Rust tests, incl. the crate dependency rules
+cargo test -p lumen-domain             # one crate
 
 cd lumen-frontend
-PATH="$PWD/node:$PATH" npm run dev     # hot reload on :5173, /api goes to the backend on :8080
+PATH="$PWD/node:$PATH" npm run dev     # hot reload on :5173, /api and /ws go to the backend on :8080
 PATH="$PWD/node:$PATH" npm test        # Vitest
-PATH="$PWD/node:$PATH" npm run build   # svelte-check --fail-on-warnings + Vite build into target/classes/static
+PATH="$PWD/node:$PATH" npm run build   # svelte-check --fail-on-warnings + Vite build into lumen-frontend/dist
 ```
 
-Maven installs Node into `lumen-frontend/node/`; use that one, not a global Node. Stack: Java 26, Spring Boot 4.1
-(Jackson 3, packages `tools.jackson.*`), Maven multi-module, base package `de.vinzens.lumen`, SQLite + Flyway,
-Svelte 5 + Vite + TypeScript.
+`cargo` may only be in `~/.cargo/bin`. If there is no global Node, use the one in `lumen-frontend/node/`. Stack: Rust
+(edition 2024), axum 0.8 + tokio, rusqlite (bundled SQLite), serde, Tauri 2 for the desktop app, Svelte 5 + Vite +
+TypeScript. Settings: defaults in `crates/lumen-app/src/config.rs`, optional `config/lumen.yml`, then `--name=value`.
 
-## Architecture (hexagonal) – enforced by `ArchitectureTest`
+## Architecture (hexagonal) – enforced by `crates/lumen-app/tests/architecture.rs`
 
-- `lumen-domain` – plain Java, no dependencies at all (no Spring, no Jackson).
-- `lumen-application` – use cases and ports, depends only on `lumen-domain`, no Spring.
-- `lumen-adapter-*` – adapters in `de.vinzens.lumen.adapter.<name>`; adapters never depend on each other. A new
-  adapter module is created only when it is needed, and added as a dependency of `ArchitectureTest` in `lumen-app`.
-- `lumen-app` – Spring Boot main and the wiring of use cases as beans.
-- REST responses are DTOs in the web adapter; domain objects are never serialized directly.
-- Validation errors are `DomainValidationException` with readable messages; the API returns them as `errors`.
-- Time-dependent logic (fades, auto-follow, beat clock) gets a `java.time.Clock` injected and is tested without
-  Spring.
-- Schema changes only as a **new** Flyway migration in `lumen-adapter-sqlite/src/main/resources/db/migration`
-  (next free `V<n>__…sql`). Never edit an existing migration.
+- `lumen-domain` – plain Rust, no Lumen crates and no framework (serde for the stored documents is fine).
+- `lumen-application` – use cases and ports (traits such as `Store`, `DmxOutput`, `NodeDirectory`), depends only on
+  `lumen-domain`; no axum, tokio or rusqlite.
+- `lumen-adapter-*` – sqlite, library-yaml, artnet, sacn, web; adapters never depend on each other.
+- `lumen-app` – settings, wiring (`Lumen::start`) and the `lumen` binary; `lumen-desktop` – the Tauri app with the
+  server in-process. Only these two know the adapters.
+- REST responses are DTOs in the web adapter (camelCase); domain objects are never serialized directly. Errors are
+  RFC 9457 problem JSON; validation errors (`AppError::Invalid`) come back as `errors`.
+- Time-dependent logic (fades, auto-follow, beat clock) gets a `Clock` injected and is tested without a server.
+- Events (`StateEvents`) are published after locks are released; services that subscribe hold themselves only
+  through `Weak`, so there are no reference cycles.
+- Persistence is a document store (`records(kind, id, owner, data)` as JSON, see `docs/PROJECT-DATA.md`). A schema
+  change is a **new** entry in `MIGRATIONS` in `crates/lumen-adapter-sqlite`; never edit an existing one. New fields
+  in documents get a serde default so older documents still read.
 
 ## Frontend (`lumen-frontend`)
 
@@ -69,12 +73,11 @@ allows it, and name the source.
 
 - Small, focused changes that follow the patterns already in the code; look for an existing helper before writing
   a new one.
-- Comments and Javadoc say *why* and what something means for the user, in full sentences; no comments that
+- Comments and doc comments say *why* and what something means for the user, in full sentences; no comments that
   repeat the code.
-- Records and immutable domain objects; `Optional` instead of `null` in the domain.
-- Tests: domain and application logic with plain unit tests, repositories against a temporary SQLite file,
-  `lumen-app` tests with `src/test/resources/config/application.yml` (own DB under `target/test-data/`, Art-Net
-  output off).
+- Immutable domain values, `Option` instead of sentinel values, errors as `AppResult` – no panics in the server.
+- Tests: domain and application logic with plain unit tests, the store against an in-memory or temporary SQLite
+  file, the wired server in-process (`crates/lumen-app/tests/api.rs`: Art-Net and sACN off, temporary database).
 
 ## Safety: real light, real shows
 
@@ -83,20 +86,19 @@ Lumen drives real fixtures in a theatre. Treat the running instance as productio
 - **Never send DMX to real devices without asking.** That includes setting the programmer, GO, keys, faders,
   master, blackout and loading looks/scenes. Check `GET /api/output/health` first: which nodes are online, which
   universes they serve.
-- Prefer `./run.sh --test` (Art-Net off, `data/test.db`) for trying things out.
-- Do not touch the data of the user: `data/lumen.db` and, for the Mac app, `~/Library/Application Support/Lumen`
+- Prefer `./run.sh --test` (Art-Net and sACN off, `data/test.sqlite`) for trying things out.
+- Do not touch the data of the user: `data/lumen.sqlite` (and an old `data/lumen.db`) and, for the Mac app, `~/Library/Application Support/Lumen`
   (log in `~/Library/Logs/Lumen`). Never write into the SQLite file of a running instance; use the REST API.
 - When changing show content in a running instance via REST (looks, compositions, scene keys, …): read the current
   state first, change only what was asked, keep everything else as it was (e.g. a `PUT` of scene keys replaces all
   keys of the scene), and verify afterwards. If a step briefly changes live output (recording a look from the
   programmer), clear the programmer right after and tell the user.
 - Port 8080 (HTTP) and UDP 6454 (Art-Net) are used by a running Lumen; start a second instance on another port.
-- The own ESP8266 dimmer is the test hardware; `EspNodeSimulator` in the Art-Net adapter imitates its
-  ArtPollReply. sACN output is so far only tested in code, not on real receivers.
+- The own ESP8266 dimmer is the test hardware; the Art-Net adapter tests build its ArtPollReply format. sACN output is so far only tested in code, not on real receivers.
 
 ## Definition of done
 
-1. `./mvnw verify` is green for backend changes; `npm test` and `npm run build` are green for frontend changes.
+1. `cargo test --workspace` is green for backend changes; `npm test` and `npm run build` are green for frontend changes.
 2. New logic has tests.
 3. `CHANGELOG.md`: an entry under the newest version (`## 1.0.<commits> · <date>`, sections `### Added`,
    `### Changed`, `### Fixed`), written for the user, not the developer. The app parses this file for
@@ -115,9 +117,11 @@ Lumen drives real fixtures in a theatre. Treat the running instance as productio
 
 ## Known pitfalls
 
-- The project lives in `~/Documents`; iCloud sync can create duplicates such as `Klasse 2.class` in `target/`
-  ("Unable to find a single main class"). `./mvnw clean` fixes it.
-- Relative paths (`fixture-types/`, `data/lumen.db`) are relative to the project root.
-- The Mac app (`/Applications/Lumen.app`) runs its own bundled JAR: frontend or backend changes only show there
-  after `./package-mac.sh` and reinstalling.
+- The project lives in `~/Documents`; iCloud sync can create duplicates such as `main 2.rs` or copies in `target/`.
+  `./build.sh --clean` fixes the build output.
+- Relative paths (`fixture-types/`, `data/lumen.sqlite`, `lumen-frontend/dist`) are relative to the working
+  directory, normally the project root.
+- The Mac app (`/Applications/Lumen.app`) carries its own binary, web UI and profiles: changes only show there after
+  `./package-mac.sh` and reinstalling.
 - zsh does not split unquoted variables: `J='-H Content-Type:application/json'; curl $J …` sends a broken header.
+  And `path` is zsh's alias of `PATH` – `while read method path` in zsh breaks every command after it.

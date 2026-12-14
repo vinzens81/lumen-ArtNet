@@ -52,9 +52,6 @@ adapters: `lumen-app` wires the use cases with them (`Lumen::start`), so `lumen-
 frameworks. Services that react to events subscribe to `StateEvents` and hold themselves only weakly; events are
 published after locks are released.
 
-The Java version (Maven modules `lumen-*` in the project root, Spring Boot) remains in the repository until the Rust
-version has replaced it.
-
 ## Data sources
 
 | Source | Content | Docs |
@@ -89,7 +86,7 @@ OutputState            computed attribute values of all fixtures
 DmxFrame               512 bytes per universe
 ```
 
-Important domain logic (all unit-testable without Spring, time via an injected `Clock`):
+Important domain logic (all unit-testable without a server, time via an injected `Clock`):
 - **Patch validation:** overlaps, channel > 512, missing type/mode
 - **Mixing on a scene change:** intensity directly from old to new (upwards with the fade-in, downwards with the
   fade-out), LTP for all other attributes, see [PLAYBACK.md](PLAYBACK.md)
@@ -262,6 +259,6 @@ changes through `StateEvents`; the web adapter subscribes to them – so the dep
   unlocked with the PIN. Starting show mode locks all browsers again, so the way back to setup asks for the PIN. The
   PIN (4–12 digits) is stored as a salted PBKDF2 hash in `app_setting`; after 5 wrong entries, unlocking is blocked
   for 30 s.
-- Implemented without Spring Security: a `HandlerInterceptor` in the web adapter checks the session, the logic
+- A middleware in the web adapter checks the session (cookie `LUMEN_SESSION`), the logic
   (`AccessService`) lives in the application layer. A lock "epoch" counts up when all browsers are locked; a session
   is unlocked as long as its epoch is current.

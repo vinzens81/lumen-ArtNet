@@ -11,7 +11,7 @@ A **project** is a specific theatre play or a specific venue. It records which f
 
 ## Rust version: a document store
 
-The Rust version (branch `rust-rewrite`) starts with a fresh schema instead of the Flyway tables below. SQLite holds
+The Rust version started with a fresh schema instead of the Flyway tables of the former Java version. SQLite holds
 a small document store:
 
 | Table | Content |
@@ -24,11 +24,12 @@ a small document store:
 The schema version is `PRAGMA user_version`; a new schema step is a new entry in `MIGRATIONS`
 (`crates/lumen-adapter-sqlite`), existing ones are never changed. New fields of a document get a default, so older
 documents still read. The file is `data/lumen.sqlite` (desktop app: `~/Library/Application Support/Lumen/lumen.sqlite`),
-backups are `lumen-<time>-<reason>.sqlite`. The Java version's `lumen.db` and its `*.db` backups are never changed or
+backups are `lumen-<time>-<reason>.sqlite`. The former Java version's `lumen.db` and its `*.db` backups are never changed or
 pruned, and a database of another program is refused. Projects move over with export and import (`.lumen.json`,
 versions 2–5; version 1 has to be exported again from an older Lumen).
 
-The rest of this document describes the schema of the Java version.
+The rest of this document describes the tables of the former Java version. The Rust documents hold the same
+entities; the exact fields are those of the domain types in `crates/lumen-domain`.
 
 ## Decisions
 

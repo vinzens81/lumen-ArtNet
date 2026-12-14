@@ -533,8 +533,8 @@ interface stays for tablets and phones.
 works against the Rust server, the DMG installs.
 Status: all of the above done and checked with the tests, via REST and WebSocket on the running server (Art-Net and
 sACN off) and with the desktop app and the packaged app in an isolated home folder. Open: trying the UI view by view
-against the Rust server, the real ESP and sACN receivers, version-1 project files (only via an older Lumen), and
-removing the Java modules once the Rust version has proved itself.
+against the Rust server, the real ESP and sACN receivers, version-1 project files (only via an older Lumen).
+The Java modules (Maven, Spring Boot) are removed.
 
 ---
 
@@ -547,7 +547,7 @@ removing the Java modules once the Rust version has proved itself.
 |---|---|
 | Stay | until GO, optional **auto-follow** per scene (iteration 6/7) |
 | Place to run | **laptop at the control desk**: server, browser and MIDI controller on one device; Pi/Docker only backlog |
-| Java | **Java 26** (already installed). Support ends March 2027, plan an upgrade to the next release afterwards |
+| Language | First **Java 26**, since iteration R **Rust** (edition 2024) |
 | Frontend | **Svelte 5** + TypeScript + Vite |
 | Access | **PIN for setup mode**, show mode without login; the server listens only on `localhost` by default |
 | Name | **Lumen**, base package `de.vinzens.lumen` |

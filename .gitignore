@@ -1,49 +1,21 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
+/target/
 /dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
+.DS_Store
+.idea/
 .vscode/
 
-### macOS ###
-.DS_Store
-
-### Lumen ###
-# Laufzeitdaten (SQLite-DB, Backups)
+# runtime data (SQLite database, backups)
 data/
 
-### Frontend ###
+# frontend
 lumen-frontend/node/
 lumen-frontend/node_modules/
+lumen-frontend/dist/
 
-# copies that iCloud creates when it sees a sync conflict ("pom 2.xml", "src/main 2", …)
+# Tauri generates these when building the desktop app
+crates/lumen-desktop/gen/
+
+# copies that iCloud creates when it sees a sync conflict ("Cargo 2.toml", "src 2", …)
 * [0-9]
 * [0-9].*
 * [0-9][0-9]

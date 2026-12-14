@@ -281,7 +281,7 @@ scene_key     + move_id                                       -- a key plays a c
 - **Domain** (`de.vinzens.lumen.domain.move`): `Figure` (validation: ≥ 1 point, values 0–1), `FigurePath`
   (polyline, length, point at distance), `MoveSpec`, `MovePattern implements Pattern` (the sealed interface gets
   another type). A move plays as an `ActiveComposition` (own ID range like `ofLook`, `sourceId` for continuing across
-  scenes). Limits on the playback layer, before the programmer is laid over it (`LayerMerger`), tested without Spring.
+  scenes). Limits on the playback layer, before the programmer is laid over it (`LayerMerger`), unit-tested.
   Move in dark: `Playback.startTransition` determines the heads that move at GO; `Crossfade` gets a dark phase for
   them (dim out → jump → travel → fade-in), `SceneTiming` the new fields.
 - **Application:** `ManageFiguresUseCase`, `ManageMovesUseCase`; scenes, party and keys learn moves. Looks and presets

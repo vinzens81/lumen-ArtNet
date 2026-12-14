@@ -60,8 +60,8 @@ and fade-in running in parallel.
 
 ## Tech stack
 
-Lumen is being rewritten in Rust (branch `rust-rewrite`); the Java version (Maven modules `lumen-*` in the project
-root) stays in the repository until the Rust version has replaced it.
+Lumen was first written in Java/Spring Boot and rewritten in Rust (see [ROADMAP.md](docs/ROADMAP.md), iteration R).
+Building needs Rust ([rustup](https://rustup.rs)) and Node (for the web UI).
 
 | Area | Choice |
 |---|---|

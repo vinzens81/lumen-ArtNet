@@ -3,14 +3,14 @@
 DMX/Art-Net-Lichtsteuerung fürs Theater. Konzept und Planung stehen in `README.md` und `docs/`;
 der aktuelle Stand steht in `docs/ROADMAP.md`.
 
-**Sprache:** Alles auf **Englisch** – auch `README.md`, `docs/` und `CHANGELOG.md`, dazu Code, Kommentare, Javadoc,
+**Sprache:** Alles auf **Englisch** – auch `README.md`, `docs/` und `CHANGELOG.md`, dazu Code, Kommentare, Doku-Kommentare,
 Log- und Fehlermeldungen, API-Antworten, Testdaten, Beispielprofile in `fixture-types/` und die Web-Oberfläche. Nur
 diese Datei (`CLAUDE.md`) bleibt auf Deutsch.
 
 ## Build & Run
 
-Lumen wird gerade in Rust neu geschrieben (Branch `rust-rewrite`): Cargo-Workspace unter `crates/`. Die
-Java-Version (Maven-Module `lumen-*` im Root) liegt noch daneben, bis die Rust-Version sie ersetzt hat.
+Lumen ist in Rust geschrieben (Cargo-Workspace unter `crates/`); die frühere Java-Version ist entfernt. Bauen braucht
+Rust (rustup, `~/.cargo/bin`) und Node – fehlt ein globales Node, nimmt `build.sh` das in `lumen-frontend/node/`.
 
 Für den Alltag gibt es zwei Skripte im Projekt-Root (`--help` zeigt alle Optionen):
 
@@ -41,8 +41,7 @@ Die Desktop-App (`crates/lumen-desktop`, Tauri 2) startet den Server im selben P
 (`lumen.sqlite`), Log unter `~/Library/Logs/Lumen`. Fenster schließen lässt Lumen weiterlaufen, Beenden fragt nach.
 
 Frontend (`lumen-frontend`, Svelte 5 + Vite + TypeScript): `npm run build` (inkl. `svelte-check`) landet in
-`lumen-frontend/dist` und wird vom Rust-Server ausgeliefert (der Maven-Build setzt `LUMEN_WEB_OUT_DIR` auf
-`target/classes/static`). Für schnelles UI-Arbeiten mit Hot Reload (Backend muss auf :8080 laufen, `/api` und `/ws`
+`lumen-frontend/dist` und wird vom Server ausgeliefert. Für schnelles UI-Arbeiten mit Hot Reload (Backend muss auf :8080 laufen, `/api` und `/ws`
 werden durchgereicht):
 
 ```bash
@@ -55,9 +54,9 @@ Die App lauscht auf UDP 6454 (Art-Net-Discovery). Der eigene ESP8266-Dimmer (Fir
 echte Geräte schicken, ohne zu fragen – zum Ausprobieren `./run.sh --test` bzw. `--lumen.artnet.enabled=false
 --lumen.sacn.enabled=false`.
 
-Die Rust-Version hält ihre Daten von der Java-Version getrennt: Datenbank `lumen.sqlite` statt `lumen.db`, Backups
-`*.sqlite` (Java-Backups `*.db` werden nie aufgeräumt), eine fremde Datenbank wird nicht angefasst. Projekte kommen
-per Export/Import (`.lumen.json`, Version 2–5) herüber.
+Daten der früheren Java-Version (`lumen.db`, Backups `*.db`) bleiben unangetastet: die Rust-Version nutzt
+`lumen.sqlite` und Backups `*.sqlite`, eine fremde Datenbank wird nicht geöffnet. Projekte kommen per Export/Import
+(`.lumen.json`, Version 2–5) herüber.
 
 Hinweis: Das Projekt liegt in `~/Documents`. Synchronisiert iCloud diesen Ordner, können Duplikate in `target/`
 entstehen. Dann hilft `./build.sh --clean`.

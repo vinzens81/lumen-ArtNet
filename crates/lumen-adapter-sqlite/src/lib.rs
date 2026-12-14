@@ -239,13 +239,22 @@ impl SqliteBackups {
             .filter_map(|e| e.metadata().ok().map(|m| (e.path(), m)))
             .collect();
         // names start with the time, so newest first is by name descending
-        files.sort_by(|a, b| b.0.file_name().cmp(&a.0.file_name()));
+        files.sort_by_key(|(path, _)| std::cmp::Reverse(order(path)));
         files
     }
 }
 
 /// `lumen-20261214-153000-123-show.sqlite` or with a counter, `lumen-20261214-153000-123-2-show.sqlite`. Backups of
 /// the Java version (`*.db`) in the same folder are never counted or deleted.
+/// Newest last: time stamp, then the counter of backups made in the same millisecond (none = 1).
+fn order(path: &Path) -> (String, u32) {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let parts: Vec<&str> = name.trim_start_matches("lumen-").split('-').collect();
+    let stamp = parts.iter().take(3).copied().collect::<Vec<_>>().join("-");
+    let counter = parts.get(3).and_then(|p| p.parse().ok()).unwrap_or(1);
+    (stamp, counter)
+}
+
 fn is_backup_name(name: &str) -> bool {
     let Some(rest) = name.strip_prefix("lumen-").and_then(|r| r.strip_suffix(".sqlite")) else { return false };
     let parts: Vec<&str> = rest.split('-').collect();
@@ -277,12 +286,20 @@ impl DatabaseBackups for SqliteBackups {
         let reason = if reason.is_empty() { "manual" } else { reason };
         std::fs::create_dir_all(&self.directory).map_err(internal)?;
         let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f").to_string();
-        let mut file = self.directory.join(format!("lumen-{stamp}-{reason}.sqlite"));
-        let mut i = 2;
-        while file.exists() {
-            file = self.directory.join(format!("lumen-{stamp}-{i}-{reason}.sqlite"));
-            i += 1;
-        }
+        // backups of the same millisecond are numbered, whatever their reason, so their order stays clear
+        let same_time = std::fs::read_dir(&self.directory)
+            .map(|entries| {
+                entries
+                    .filter_map(Result::ok)
+                    .filter(|e| e.file_name().to_string_lossy().starts_with(&format!("lumen-{stamp}-")))
+                    .count()
+            })
+            .unwrap_or(0);
+        let file = if same_time == 0 {
+            self.directory.join(format!("lumen-{stamp}-{reason}.sqlite"))
+        } else {
+            self.directory.join(format!("lumen-{stamp}-{}-{reason}.sqlite", same_time + 1))
+        };
         self.store
             .connection()
             .execute("VACUUM INTO ?1", [file.to_string_lossy().as_ref()])

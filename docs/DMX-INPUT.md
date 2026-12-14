@@ -124,12 +124,12 @@ view). Lumen filters itself out of its own node list.
 
 ## Architecture
 
-- **Domain** (plain Java):
+- **Domain** (plain Rust):
   - `InputUniverse`, `InputMapping` (sealed: `AttributeChannel`, `FixtureBlock`, `GrandMasterChannel`, later
     `ControlChannel`), `InputPatchValidator`.
   - `InputDecoder`: input frame + mappings + modes → values per target (normalized to 0–1, 16 bit combined).
   - `Takeover`: the state per target (Lumen / console, console baseline, last Lumen value) with both takeover modes
-    and the takeback rule as a pure state machine – the core of this feature, tested without Spring.
+    and the takeback rule as a pure state machine – the core of this feature, tested without a server.
 - **Application:**
   - `DmxInputService` keeps the latest frame per universe with its receive time in an `AtomicReference`, so the
     receive thread never blocks the render loop. Signal loss gets a `Clock`.
