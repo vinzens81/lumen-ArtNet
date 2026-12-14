@@ -57,7 +57,7 @@ impl Default for Settings {
             network_access: false,
             fixture_library_dir: "fixture-types".into(),
             fixture_library_watch_interval: Duration::from_secs(2),
-            database_file: "data/lumen.db".into(),
+            database_file: "data/lumen.sqlite".into(),
             backup_dir: "data/backups".into(),
             backup_keep: 30,
             web_dir: Some("lumen-frontend/dist".into()),
@@ -87,6 +87,11 @@ pub const DEFAULT_FILE: &str = "config/lumen.yml";
 impl Settings {
     /// Reads the settings from the command line arguments (without the program name).
     pub fn from_args(args: &[String]) -> Result<Self, String> {
+        Self::from_args_with(BTreeMap::new(), args)
+    }
+
+    /// Like [`Settings::from_args`], with other defaults for some settings (e.g. the data folder of the desktop app).
+    pub fn from_args_with(defaults: BTreeMap<String, String>, args: &[String]) -> Result<Self, String> {
         let mut values = BTreeMap::new();
         let mut file = None;
         for arg in args {
@@ -99,7 +104,7 @@ impl Settings {
                 values.insert(name.to_string(), value.to_string());
             }
         }
-        let mut merged = BTreeMap::new();
+        let mut merged = defaults;
         match &file {
             Some(file) => merged.extend(read_file(file)?),
             None if Path::new(DEFAULT_FILE).exists() => merged.extend(read_file(Path::new(DEFAULT_FILE))?),

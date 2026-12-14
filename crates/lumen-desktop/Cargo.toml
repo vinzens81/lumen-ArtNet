@@ -1,0 +1,25 @@
+[package]
+name = "lumen-desktop"
+description = "Lumen as a desktop app: the server in-process and its UI in a native window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lumen-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+lumen-app = { path = "../lumen-app" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tokio = { version = "1", features = ["full"] }
+sha2 = "0.10"
+env_logger = "0.11"
+log.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

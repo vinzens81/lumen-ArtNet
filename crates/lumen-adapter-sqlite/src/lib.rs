@@ -69,6 +69,18 @@ impl SqliteStore {
 
 fn migrate(connection: &Connection) -> AppResult<()> {
     let version: usize = connection.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(internal)?;
+    if version == 0 {
+        let foreign: i64 = connection
+            .query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", [], |row| row.get(0))
+            .map_err(internal)?;
+        if foreign > 0 {
+            return Err(AppError::Internal(
+                "This database belongs to another program (e.g. the Java version of Lumen) – choose another file; \
+                 projects move over with export and import"
+                    .into(),
+            ));
+        }
+    }
     if version > MIGRATIONS.len() {
         return Err(AppError::Internal(format!(
             "The database has schema version {version}, this Lumen knows only up to {} – use a newer Lumen",
@@ -232,9 +244,10 @@ impl SqliteBackups {
     }
 }
 
-/// `lumen-20261214-153000-123-show.db` or with a counter, `lumen-20261214-153000-123-2-show.db`.
+/// `lumen-20261214-153000-123-show.sqlite` or with a counter, `lumen-20261214-153000-123-2-show.sqlite`. Backups of
+/// the Java version (`*.db`) in the same folder are never counted or deleted.
 fn is_backup_name(name: &str) -> bool {
-    let Some(rest) = name.strip_prefix("lumen-").and_then(|r| r.strip_suffix(".db")) else { return false };
+    let Some(rest) = name.strip_prefix("lumen-").and_then(|r| r.strip_suffix(".sqlite")) else { return false };
     let parts: Vec<&str> = rest.split('-').collect();
     parts.len() >= 4
         && parts[0].len() == 8
@@ -264,10 +277,10 @@ impl DatabaseBackups for SqliteBackups {
         let reason = if reason.is_empty() { "manual" } else { reason };
         std::fs::create_dir_all(&self.directory).map_err(internal)?;
         let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f").to_string();
-        let mut file = self.directory.join(format!("lumen-{stamp}-{reason}.db"));
+        let mut file = self.directory.join(format!("lumen-{stamp}-{reason}.sqlite"));
         let mut i = 2;
         while file.exists() {
-            file = self.directory.join(format!("lumen-{stamp}-{i}-{reason}.db"));
+            file = self.directory.join(format!("lumen-{stamp}-{i}-{reason}.sqlite"));
             i += 1;
         }
         self.store
@@ -329,7 +342,7 @@ mod tests {
     #[test]
     fn backups_keep_only_the_newest() {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(SqliteStore::open(&dir.path().join("lumen.db")).unwrap());
+        let store = Arc::new(SqliteStore::open(&dir.path().join("lumen.sqlite")).unwrap());
         store.put_setting("x", Some("y")).unwrap();
         let backups = SqliteBackups::new(store, dir.path().join("backups"), 2);
         for reason in ["one", "two", "three"] {
@@ -337,15 +350,30 @@ mod tests {
         }
         let list = backups.list().unwrap();
         assert_eq!(list.len(), 2);
-        assert!(list[0].name.ends_with("-three.db"), "{}", list[0].name);
+        assert!(list[0].name.ends_with("-three.sqlite"), "{}", list[0].name);
         let copy = SqliteStore::open(&dir.path().join("backups").join(&list[0].name)).unwrap();
         assert_eq!(copy.setting("x").unwrap().as_deref(), Some("y"));
     }
 
     #[test]
+    fn foreign_databases_are_not_touched() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("lumen.db");
+        Connection::open(&file).unwrap().execute_batch("CREATE TABLE flyway_schema_history (id INTEGER)").unwrap();
+        let error = SqliteStore::open(&file).err().unwrap();
+        assert!(error.message().contains("another program"), "{}", error.message());
+        let tables: i64 = Connection::open(&file)
+            .unwrap()
+            .query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table'", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(tables, 1);
+    }
+
+    #[test]
     fn backup_names() {
-        assert!(is_backup_name("lumen-20261214-153000-123-show.db"));
-        assert!(is_backup_name("lumen-20261214-153000-123-2-project-change.db"));
-        assert!(!is_backup_name("lumen.db"));
+        assert!(is_backup_name("lumen-20261214-153000-123-show.sqlite"));
+        assert!(is_backup_name("lumen-20261214-153000-123-2-project-change.sqlite"));
+        assert!(!is_backup_name("lumen.sqlite"));
+        assert!(!is_backup_name("lumen-20261214-153000-123-show.db"), "backups of the Java version stay");
     }
 }
