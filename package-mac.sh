@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the Mac app: dist/Lumen-<version>.dmg with Lumen.app and its own Java runtime inside.
+# Builds the Mac app: dist/Lumen-<version>.dmg with Lumen.app (the desktop app, web UI and fixture profiles inside).
 #
 #   ./package-mac.sh                    build without tests and package, version 1.0.<number of commits>
 #   ./package-mac.sh --version 1.2.0    with an explicit version (macOS wants 1–3 numbers, the first at least 1)
 #   ./package-mac.sh --test             build with all tests first
-#   ./package-mac.sh --no-build         package the JAR that is already built
+#   ./package-mac.sh --no-build         package what is already built
 #
 # Install: open the DMG and drag Lumen into "Applications". An installed Lumen is replaced by the new one; the
 # data stays in ~/Library/Application Support/Lumen. The app is not signed with an Apple developer ID: if macOS
@@ -34,11 +34,6 @@ if [ "$(uname -s)" != "Darwin" ]; then
 	echo "The Mac app can only be built on macOS." >&2
 	exit 1
 fi
-if ! command -v jpackage >/dev/null 2>&1; then
-	echo "jpackage not found – it comes with the JDK (Java 26)." >&2
-	exit 1
-fi
-
 if [ -z "$version" ]; then
 	version="1.0.$(git rev-list --count HEAD 2>/dev/null || echo 0)"
 fi
@@ -53,61 +48,58 @@ fi
 if [ ${#build[@]} -gt 0 ]; then
 	"${build[@]}"
 fi
-jar=$(ls lumen-app/target/lumen-app-*.jar 2>/dev/null | grep -v '\.original$' | grep -Ev ' [0-9]+\.jar$' | head -n 1 || true)
-if [ -z "$jar" ]; then
-	echo "No JAR found – build first (without --no-build)." >&2
+binary=target/release/lumen-desktop
+if [ ! -x "$binary" ] || [ ! -f lumen-frontend/dist/index.html ]; then
+	echo "Nothing built yet – build first (without --no-build)." >&2
 	exit 1
 fi
 
 echo "▶ Packaging Lumen $version …"
 work=target/macos
 rm -rf "$work"
-mkdir -p "$work/input" dist
+app="$work/Lumen.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
+cp "$binary" "$app/Contents/MacOS/lumen-desktop"
+cp -R lumen-frontend/dist "$app/Contents/Resources/web"
+cp -R fixture-types "$app/Contents/Resources/fixture-types"
 
-# app contents: the JAR and the fixture profiles shipped with it (copied to the user's library on first start)
-cp "$jar" "$work/input/lumen-app.jar"
-cp -R fixture-types "$work/input/fixture-types"
-
-# icon: drawn by MakeIcon.java, scaled to all sizes macOS wants
 iconset="$work/Lumen.iconset"
 mkdir -p "$iconset"
-java packaging/macos/MakeIcon.java "$work/icon.png"
 for size in 16 32 128 256 512; do
-	sips -z $size $size "$work/icon.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
-	sips -z $((size * 2)) $((size * 2)) "$work/icon.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+	sips -z $size $size crates/lumen-desktop/icons/icon.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
+	sips -z $((size * 2)) $((size * 2)) crates/lumen-desktop/icons/icon.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
-iconutil -c icns "$iconset" -o "$work/Lumen.icns"
+iconutil -c icns "$iconset" -o "$app/Contents/Resources/Lumen.icns"
+
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>Lumen</string>
+	<key>CFBundleDisplayName</key><string>Lumen</string>
+	<key>CFBundleIdentifier</key><string>de.vinzens.lumen</string>
+	<key>CFBundleExecutable</key><string>lumen-desktop</string>
+	<key>CFBundleIconFile</key><string>Lumen</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$version</string>
+	<key>CFBundleVersion</key><string>$version</string>
+	<key>LSMinimumSystemVersion</key><string>11.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSAppSleepDisabled</key><true/>
+	<key>NSLocalNetworkUsageDescription</key><string>Lumen sends DMX to Art-Net and sACN devices and finds them in the local network.</string>
+</dict>
+</plist>
+PLIST
+codesign --force --deep --sign - "$app"
 
 dmg="dist/Lumen-$version.dmg"
 rm -f "$dmg"
-jpackage \
-	--type app-image \
-	--name Lumen \
-	--app-version "$version" \
-	--vendor "Lumen" \
-	--description "DMX/Art-Net lighting control for the theatre" \
-	--input "$work/input" \
-	--main-jar lumen-app.jar \
-	--java-options "-Dlumen.desktop=true" \
-	--java-options '-Dlumen.bundled-fixture-library=$APPDIR/fixture-types' \
-	--icon "$work/Lumen.icns" \
-	--mac-package-identifier de.vinzens.lumen \
-	--mac-package-name Lumen \
-	--mac-app-category public.app-category.utilities \
-	--dest "$work/image"
-
-# no App Nap: macOS would otherwise throttle the render loop while Lumen is in the background
-app="$work/image/Lumen.app"
-/usr/libexec/PlistBuddy -c "Add :NSAppSleepDisabled bool true" "$app/Contents/Info.plist"
-codesign --force --deep --sign - "$app"
-
-jpackage \
-	--type dmg \
-	--app-image "$app" \
-	--name Lumen \
-	--app-version "$version" \
-	--vendor "Lumen" \
-	--dest dist
-
+stage="$work/dmg"
+mkdir -p "$stage"
+cp -R "$app" "$stage/"
+ln -s /Applications "$stage/Applications"
+hdiutil create -quiet -volname "Lumen $version" -srcfolder "$stage" -ov -format UDZO "$dmg"
 echo "✔ $dmg ($(du -h "$dmg" | cut -f1))"
 echo "  Open it and drag Lumen into Applications."
