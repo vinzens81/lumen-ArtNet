@@ -443,28 +443,24 @@ fn quit(app: &AppHandle) {
     app.exit(0);
 }
 
-/// Data and log folders: those of the Java version on macOS, the platform's app folders elsewhere.
+/// Data and log folders in the user's home folder, the same as in the Java version.
 fn desktop_setup(app: &AppHandle) -> DesktopSetup {
-    if cfg!(target_os = "macos")
-        && let Some(home) = std::env::var_os("HOME")
-    {
-        return DesktopSetup::for_user(Path::new(&home));
-    }
-    let paths = app.path();
-    DesktopSetup {
-        data_dir: paths.app_data_dir().unwrap_or_else(|_| PathBuf::from("data")),
-        log_dir: paths.app_log_dir().unwrap_or_else(|_| PathBuf::from("logs")),
+    match app.path().home_dir() {
+        Ok(home) => DesktopSetup::for_user(&home, std::env::consts::OS),
+        Err(_) => DesktopSetup { data_dir: PathBuf::from("data"), log_dir: PathBuf::from("logs") },
     }
 }
 
-/// Folder with the web UI and the shipped fixture profiles: `Contents/Resources` in the Mac app, the project
-/// folder when started with `cargo run`.
+/// Folder with the web UI and the shipped fixture profiles: `Contents/Resources` in the Mac app, next to the program
+/// on Windows and in the portable Linux archive, `/usr/lib/Lumen` from the deb; the project folder when started with
+/// `cargo run`.
 fn resources() -> PathBuf {
-    let bundled = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("../Resources")));
-    match bundled {
-        Some(dir) if dir.join("fixture-types").is_dir() => dir,
-        _ => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
-    }
+    let program = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+    program
+        .into_iter()
+        .flat_map(|dir| ["../Resources", ".", "../lib/Lumen"].map(|place| dir.join(place)))
+        .find(|dir| dir.join("fixture-types").is_dir() && dir.join("web/index.html").is_file())
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 /// Writes the log to the log file and, when started from a terminal, to it as well.

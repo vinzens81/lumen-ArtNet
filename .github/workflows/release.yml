@@ -1,0 +1,228 @@
+name: Release
+
+# Builds the installers for the three platforms: DMG (macOS), MSI (Windows) and deb + portable archive (Linux).
+# Runs on every version tag (v1.2.0 → version 1.2.0) and manually via workflow_dispatch; both attach the installers to
+# a draft release. A push that changes the packaging builds them as a test, without a release.
+on:
+  push:
+    tags: ['v*']
+    branches: ['**']
+    paths: # only for branches, tags always run
+      - .github/workflows/release.yml
+      - package-mac.sh
+      - crates/lumen-desktop/tauri*.json
+      - crates/lumen-desktop/icons/**
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version of the installers (e.g. 1.2.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_type == 'tag' && github.ref_name || '1.0.0' }}
+
+jobs:
+  macos:
+    name: macOS DMG
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: lumen-frontend/package-lock.json
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Normalize version (v1.2.0-rc1 → 1.2.0)
+        id: version
+        run: |
+          version="${VERSION#v}"
+          echo "value=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the web UI's packages
+        run: npm --prefix lumen-frontend ci --no-audit --no-fund
+
+      - name: Build and package DMG (tests run in CI on every commit)
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+        run: ./package-mac.sh --version "$APP_VERSION"
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-macos-dmg
+          path: |
+            dist/*.dmg
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.version.outputs.value) }}
+          files: |
+            dist/*.dmg
+
+  windows:
+    name: Windows MSI
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: lumen-frontend/package-lock.json
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Normalize version (v1.2.0-rc1 → 1.2.0)
+        id: version
+        run: |
+          version="${VERSION#v}"
+          echo "value=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the web UI's packages
+        run: npm --prefix lumen-frontend ci --no-audit --no-fund
+
+      - name: Build the web UI (tests run in CI on every commit)
+        run: npm --prefix lumen-frontend run build
+
+      - name: Build and package
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          mkdir -p dist target
+          echo "{\"version\":\"$APP_VERSION\"}" > target/version.json
+          (cd crates/lumen-desktop && npx --yes @tauri-apps/cli@2 build --bundles msi \
+            --config tauri.bundle.conf.json --config ../../target/version.json)
+          cp target/release/bundle/msi/*.msi "dist/Lumen-$APP_VERSION.msi"
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-windows-msi
+          path: |
+            dist/*.msi
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.version.outputs.value) }}
+          files: |
+            dist/*.msi
+
+  linux:
+    name: Linux deb + portable archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the libraries of the desktop app
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: lumen-frontend/package-lock.json
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Normalize version (v1.2.0-rc1 → 1.2.0)
+        id: version
+        run: |
+          version="${VERSION#v}"
+          echo "value=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the web UI's packages
+        run: npm --prefix lumen-frontend ci --no-audit --no-fund
+
+      - name: Build the web UI (tests run in CI on every commit)
+        run: npm --prefix lumen-frontend run build
+
+      - name: Build and package
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          mkdir -p dist target
+          echo "{\"version\":\"$APP_VERSION\"}" > target/version.json
+          (cd crates/lumen-desktop && npx --yes @tauri-apps/cli@2 build --bundles deb \
+            --config tauri.bundle.conf.json --config ../../target/version.json)
+          cp target/release/bundle/deb/*.deb "dist/lumen_${APP_VERSION}_amd64.deb"
+
+          # the portable archive: the program with its web UI and fixture profiles next to it
+          portable=target/linux/Lumen
+          mkdir -p "$portable"
+          cp target/release/lumen-desktop "$portable/"
+          cp -R lumen-frontend/dist "$portable/web"
+          cp -R fixture-types "$portable/fixture-types"
+          tar czf "dist/Lumen-$APP_VERSION-linux.tar.gz" -C target/linux Lumen
+
+      - name: Check the deb (program, web UI, profiles)
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb > contents.txt
+          grep -q 'usr/bin/lumen-desktop$' contents.txt
+          grep -q 'usr/lib/Lumen/web/index.html$' contents.txt
+          grep -q 'usr/lib/Lumen/fixture-types/.*yml$' contents.txt
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-linux
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.version.outputs.value) }}
+          files: |
+            dist/*.deb
+            dist/*.tar.gz

@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "active": true,
+    "publisher": "Lumen",
+    "category": "Utility",
+    "shortDescription": "DMX/Art-Net lighting control for the theatre",
+    "icon": ["icons/256x256.png", "icons/icon.ico"],
+    "resources": {
+      "../../lumen-frontend/dist": "web",
+      "../../fixture-types": "fixture-types"
+    }
+  }
+}

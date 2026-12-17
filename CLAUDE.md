@@ -23,6 +23,12 @@ Für den Alltag gibt es zwei Skripte im Projekt-Root (`--help` zeigt alle Option
 ./package-mac.sh        # Mac-App: dist/Lumen-<Version>.dmg ohne Tests (--test mit Tests; Version 1.0.<Anzahl Commits>, --version 1.2.0 setzt sie)
 ```
 
+CI: `.github/workflows/ci.yml` baut bei jedem Push und Pull Request alles mit allen Tests (`./build.sh`).
+`.github/workflows/release.yml` baut auf einen Versionstag (`v1.2.0`) oder manuell die Installer für alle drei
+Plattformen und hängt sie an einen Draft-Release: DMG (`package-mac.sh`), MSI und deb (Tauri-Bundler mit
+`crates/lumen-desktop/tauri.bundle.conf.json`) und ein portables Archiv für Linux. Pushes, die das Packen ändern, bauen
+die Installer zur Probe, ohne Release.
+
 Cargo direkt (falls `cargo` nicht im PATH ist: `~/.cargo/bin/cargo`):
 
 ```bash

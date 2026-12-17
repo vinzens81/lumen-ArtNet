@@ -27,9 +27,15 @@ pub struct Profiles {
 }
 
 impl DesktopSetup {
-    /// macOS: `~/Library/Application Support/Lumen` and `~/Library/Logs/Lumen`, as the Java version.
-    pub fn for_user(home: &Path) -> Self {
-        Self { data_dir: home.join("Library/Application Support/Lumen"), log_dir: home.join("Library/Logs/Lumen") }
+    /// The folders of the operating system (as in `std::env::consts::OS`), the same as in the Java version:
+    /// `~/Library/Application Support/Lumen` on macOS, `%APPDATA%\Lumen` on Windows, `~/.local/share/lumen` elsewhere.
+    pub fn for_user(home: &Path, os: &str) -> Self {
+        let (data, log) = match os {
+            "macos" => ("Library/Application Support/Lumen", "Library/Logs/Lumen"),
+            "windows" => ("AppData/Roaming/Lumen", "AppData/Local/Lumen/Logs"),
+            _ => (".local/share/lumen", ".local/state/lumen"),
+        };
+        Self { data_dir: home.join(data), log_dir: home.join(log) }
     }
 
     pub fn fixture_library(&self) -> PathBuf {
@@ -174,9 +180,19 @@ mod tests {
     }
 
     #[test]
-    fn mac_folders() {
-        let setup = DesktopSetup::for_user(Path::new("/Users/someone"));
-        assert_eq!(setup.log_file(), PathBuf::from("/Users/someone/Library/Logs/Lumen/lumen.log"));
-        assert_eq!(setup.settings()["lumen.database-file"], "/Users/someone/Library/Application Support/Lumen/lumen.sqlite");
+    fn folders_per_operating_system() {
+        let home = Path::new("/home/someone");
+        let folders = |os| {
+            let setup = DesktopSetup::for_user(home, os);
+            (setup.data_dir.clone(), setup.log_file())
+        };
+        assert_eq!(
+            folders("macos"),
+            (home.join("Library/Application Support/Lumen"), home.join("Library/Logs/Lumen/lumen.log"))
+        );
+        assert_eq!(folders("windows"), (home.join("AppData/Roaming/Lumen"), home.join("AppData/Local/Lumen/Logs/lumen.log")));
+        assert_eq!(folders("linux"), (home.join(".local/share/lumen"), home.join(".local/state/lumen/lumen.log")));
+        let database = home.join("Library/Application Support/Lumen/lumen.sqlite").display().to_string();
+        assert_eq!(DesktopSetup::for_user(home, "macos").settings()["lumen.database-file"], database);
     }
 }

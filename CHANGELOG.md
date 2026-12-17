@@ -17,6 +17,23 @@ below covers the commits of that day. Shown in Lumen under Settings → What's n
   Lumen runs: it asks, then restarts in the network (the stage goes dark until the show is resumed).
 - Projects of the Java version move over with export and import (`.lumen.json`); the Rust version keeps its own
   database (`lumen.sqlite`) and leaves the old one and its backups untouched.
+- The installers for macOS, Windows and Linux contain the Rust version. On Windows and Linux Lumen uses the window of the
+  system (WebView2, WebKitGTK); the portable Linux archive starts with `Lumen/lumen-desktop`.
+
+## 1.0.119 · 2026-11-07
+
+### Added
+- CI: GitHub Actions build all tests on every push and pull request (`.github/workflows/ci.yml`).
+- Installers for all three platforms via GitHub Actions (`.github/workflows/release.yml`), started by a version tag
+  `v1.2.0` or manually: a DMG for macOS, an MSI for Windows and a deb package plus a portable archive for Linux,
+  attached to a draft GitHub release. Snap deliberately left out: the deb and the portable archive run without the
+  confinement rules (read-only SquashFS) that a snap would need.
+- Desktop app on Windows and Linux: the data now lies with the system's application data (`%APPDATA%\Lumen` with the
+  log in `%LOCALAPPDATA%\Lumen\Logs`, on Linux `~/.local/share/lumen` with the log in `~/.local/state/lumen`,
+  following XDG) – on macOS as before in `~/Library`.
+### Changed
+- `DesktopSetup.forUser` chooses the data directories by operating system, so the Windows MSI and the Linux deb
+  start correctly out of the box.
 
 ## 1.0.118 · 2026-11-07
 

@@ -64,6 +64,33 @@ phones or other computers; the start window lists their addresses. "Remember my 
 Ask at Next Start brings it back. While Lumen runs with its window, Lumen → Switch to Network Only… restarts it in the
 network (after asking: the stage goes dark until the show is resumed).
 
+## Building a release
+
+Every push and pull request runs all tests on GitHub Actions (`ci.yml`). The installers for the three platforms are
+built by `release.yml`:
+
+```bash
+./build.sh                           # everything green locally
+git tag v1.2.0 && git push --tags    # starts the release build
+```
+
+The tag (`v` + version, e.g. `v1.2.0`) starts three parallel jobs that build and attach to a **draft GitHub release**:
+
+| Platform | Artifact |
+|---|---|
+| macOS | `Lumen-<version>.dmg` |
+| Windows | `Lumen-<version>.msi` |
+| Linux | `lumen_<version>_amd64.deb` and a portable `Lumen-<version>-linux.tar.gz` |
+
+Without a tag, the workflow can also be started manually ("Run workflow") with an explicit version. The release
+stays a draft until it is published on GitHub — check the artifacts once, add notes, then publish.
+
+A push that changes the packaging itself builds the installers as a test, without a release.
+
+Locally, `package-mac.sh` builds only the macOS DMG. The MSI and the deb come from the Tauri bundler
+(`crates/lumen-desktop/tauri.bundle.conf.json`). Data lives in the system's application data (`~/Library/...` on macOS,
+`%APPDATA%\Lumen` on Windows, `~/.local/share/lumen` on Linux).
+
 ## Tech stack
 
 Lumen was first written in Java/Spring Boot and rewritten in Rust (see [ROADMAP.md](docs/ROADMAP.md), iteration R).
